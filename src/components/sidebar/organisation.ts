@@ -42,9 +42,9 @@ export const organisationSidebar: SidebarInterface = {
         { title: "Advertisements", icon: Megaphone, href: "/ads" },
         { title: "Inductions", icon: FileUser, href: "/inductions" },
         {
-          title: "When2meet",
+          title: "MeetCat",
           icon: CalendarSearch,
-          href: "/platform/when2meet",
+          href: "/platform/meetcat",
         },
       ],
     },

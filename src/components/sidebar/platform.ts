@@ -137,7 +137,7 @@ export const platformSidebar: SidebarInterface = {
           href: "/organisations-catalog",
         },
         { title: "Inductions", icon: FileUser, href: "/inductions" },
-        { title: "When2meet", icon: CalendarSearch, href: "/when2meet" },
+        { title: "MeetCat", icon: CalendarSearch, href: "/meetcat" },
       ],
     },
     {

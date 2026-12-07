@@ -326,7 +326,7 @@ export async function GET(request: NextRequest) {
 
     // Handle OAuth URL generation
     if (action === 'oauth-url') {
-      const clientId = process.env.AUTH_GOOGLE_ID;
+      const clientId = process.env.AUTH_CLIENT_ID; // The platform's one OAuth client, same as sign-in.
       const redirectUri = process.env.CALENDAR_CALLBACK_URL;
 
       if (!clientId || !redirectUri) {

@@ -198,7 +198,7 @@ Secrets live in `.env` on the server. **Never read or open `.env`.** Key names c
 | `STRAPI_URL`, `STRAPI_API_TOKEN`, `STRAPI_IMAGE_URL` | Strapi v4 |
 | `NEXT_PUBLIC_BASE_URL`, `NEXT_PUBLIC_BACKEND_URL` | This app / its API base |
 | `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `NEXTAUTH_SECRET`, `ALLOWED_EMAIL_DOMAIN` | NextAuth (Google sign-in) |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `CALENDAR_CALLBACK_URL` | Semester planner's "add to my calendar" OAuth client (not NextAuth) |
+| `CALENDAR_CALLBACK_URL` | Redirect URI on the sign-in OAuth client (`AUTH_CLIENT_ID`) for per-student calendar access: semester planner, stored connections |
 | `CLOUDINARY_*` | Cloudinary |
 | `DRIVE_*`, `GOOGLE_*`, `INDUCTIONS_CALENDAR_ID`, `SGMAIL_*`, `TECHMAIL_*` | Google Workspace, see `.agents/blueprints/google-workspace.md` |
 
