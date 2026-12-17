@@ -3,10 +3,9 @@ import type { CustomFieldType } from "./types";
 
 /** Static MeetCat data: credits and grid time labels (IST). */
 
-// Placeholder list, to be formalised before launch (PRD §10).
 export const MEETCAT_CREDITS: readonly Developer[] = [
-    { name: "Vaani Goenka", role: "Lead Developer (when2meet)" },
-    { name: "Soham Tulsyan", role: "Lead Developer (MeetCat)" },
+    { name: "Vaani Goenka" },
+    { name: "Soham Tulsyan" },
 ];
 
 export const ASHOKA_TIME_SLOTS = [

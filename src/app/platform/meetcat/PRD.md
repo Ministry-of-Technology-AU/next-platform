@@ -169,8 +169,7 @@ chips** for the booking page. The design system (`design.md`) is fixed; this dec
 tokens are used.
 
 **Signature, used with restraint.** The platform mascot is a cat, so MeetCat is its tool. The
-cat (`public/mascot.png`) appears in three places only: the MeetCat home header, the booking
-confirmation, and empty states (`mascot-not-found.png` for invite-only and not found). Nowhere
+cat (`public/mascot.png`) appears only on the booking confirmation and in empty states (`mascot-not-found.png` for invite-only and not found). Nowhere
 inside working screens.
 
 **Colour use.** Crimson only for the one primary action per screen and the selected slot or
@@ -197,9 +196,9 @@ slots, nothing else. Success green only on the booking confirmation.
   step change.
 
 **Screen 1, MeetCat home**
-- Hero: a short heading with the cat beside it. Below, two large cards side by side
+- Use the standard PageTitle with the CalendarSearch icon, subtitle and divider. Below, two large cards side by side
   (stacked on mobile): icon, name, one-line description. The card is the whole hit target.
-- Under the cards, a quiet "Recent" row with your last 3 items across both tools, so returning
+- Under the cards, a quiet "Recent" row with the 3 newest pages you created across both tools, so returning
   users skip a click. Hidden when empty.
 - No other content. This page is a fork in the road, not a dashboard.
 
@@ -495,11 +494,7 @@ its own. In Google Cloud, the Calendar API must be enabled on that client's proj
 | Other references | `src/app/organisations/page.tsx`, `src/components/whats-new-modal.tsx`, `src/components/sidebar/organisation.ts`, `src/components/landing-page/recently-visited.tsx` point to the new route |
 | Tour | Replace `when2meet/_components/tour-manager.tsx` with tours for MeetCat home, CommonTime poll and booking page (`/guided-tour`) |
 | New-tool banner, alert, what's-new | Only when you say it is ready to ship |
-| Credits | Template below, to be filled in before launch |
-
-Lives in `MEETCAT_CREDITS` (`meetcat/data.ts`). Current placeholder: Vaani Goenka (Lead
-Developer, when2meet), Soham Tulsyan (Lead Developer, MeetCat). Profile URLs and any other
-names TBD.
+| Credits | Vaani Goenka, Soham Tulsyan |
 
 ---
 
@@ -702,6 +697,11 @@ No new shared components in `src/components/`. Every new component is MeetCat's 
   wizard preview, `cancel-booking-dialog.tsx` with Slots home. Answers are checked with
   `checkAnswers` before the request too. The owner sees their own page with a "This is your
   page" note.
+
+- **M7 home and tours.** Recent uses the owner relation and creation date. It opens polls
+  directly and Slots pages in Manage. Older polls without an owner relation appear after
+  CommonTime has linked them to their creator. The home, poll and booking picker each have
+  their own first-visit tour. The booking tour starts only when there are times to pick.
 
 ### 14.5 Milestone order and check-ins
 | # | Scope | Check-in shows you |

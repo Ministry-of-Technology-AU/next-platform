@@ -5,6 +5,8 @@ import Image from "next/image"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { ChevronLeft, Eye, Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { TourStep } from "@/components/guided-tour"
+import { TourManager } from "../../../_components/tour-manager"
 import { Button } from "@/components/ui/button"
 import { haptic } from "@/lib/haptics"
 import { HapticLink } from "../../../_components/haptic-link"
@@ -287,24 +289,29 @@ export function BookingView({ page, viewerEmail, isOwner, initial, loadedUntil: 
                     </motion.form>
                 ) : (
                     <motion.section key="times" aria-label="Pick a time" className="flex flex-col gap-6" {...slide(-1)}>
-                        <DayStrip
-                            days={days.map((d) => ({ key: d.day, count: d.slots.length }))}
-                            value={activeDay.day}
-                            onChange={(key) => {
-                                setDay(key)
-                                setInvalidId(null)
-                            }}
-                        />
-                        <TimeChips
-                            slots={activeDay.slots}
-                            capacity={page.capacity}
-                            selected={null}
-                            leaving={leaving}
-                            onSelect={(start) => {
-                                setSlot(start)
-                                setInvalidId(null)
-                            }}
-                        />
+                        <TourManager screen="booking" />
+                        <TourStep id="meetcat-book-day" order={0} title="Choose a day" content="Only dates with free times appear here. Swipe or use the arrow keys to see more days.">
+                            <DayStrip
+                                days={days.map((d) => ({ key: d.day, count: d.slots.length }))}
+                                value={activeDay.day}
+                                onChange={(key) => {
+                                    setDay(key)
+                                    setInvalidId(null)
+                                }}
+                            />
+                        </TourStep>
+                        <TourStep id="meetcat-book-time" order={1} title="Choose a time" content="Times are in India Standard Time. Pick one to review the details and answer any questions. Press Book to confirm and receive a calendar invite.">
+                            <TimeChips
+                                slots={activeDay.slots}
+                                capacity={page.capacity}
+                                selected={null}
+                                leaving={leaving}
+                                onSelect={(start) => {
+                                    setSlot(start)
+                                    setInvalidId(null)
+                                }}
+                            />
+                        </TourStep>
                         {hasMore && laterButton}
                     </motion.section>
                 )}

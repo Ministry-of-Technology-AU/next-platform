@@ -2,7 +2,7 @@ import { CalendarSearch } from "lucide-react"
 import PageTitle from "@/components/page-title"
 import { TourStep } from "@/components/guided-tour"
 import { BackLink, type BackTarget } from "../../_components/back-link"
-import { TourManager } from "./tour-manager"
+import { TourManager } from "../../_components/tour-manager"
 
 const SUBHEADING = "Make a shared grid to find the best meeting time for your group. Mark when you're free and send the link to everyone."
 
@@ -26,7 +26,7 @@ export function CommonTimeTitle({ back, tour = false, subheading = SUBHEADING }:
             <BackLink {...back} />
             {tour ? (
                 <>
-                    <TourManager />
+                    <TourManager screen="commontime" />
                     <TourStep
                         id="commontime-intro"
                         title="Welcome to CommonTime"

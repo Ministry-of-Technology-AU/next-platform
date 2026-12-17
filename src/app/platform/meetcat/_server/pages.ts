@@ -312,3 +312,19 @@ export async function listOwnedCommonTimes(owner: Owner): Promise<CommonTimeSumm
                 .map(([email]) => email),
         }));
 }
+
+const RecentPageSchema = RecordSchema.pick({ uid: true, title: true, kind: true });
+
+/** Only the signed-in creator's newest links. No grids, answers or calendar reads. */
+export async function recentPages(ownerId: number) {
+    const response = (await strapiGet(COLLECTION, {
+        filters: { owner: { id: { $eq: ownerId } } },
+        fields: ["uid", "title", "kind"],
+        sort: ["createdAt:desc", "id:desc"],
+        pagination: { pageSize: 3 },
+    })) as StrapiList;
+    return listOf(response).flatMap((entry) => {
+        const parsed = RecentPageSchema.safeParse(flatten(entry));
+        return parsed.success ? [parsed.data] : [];
+    });
+}

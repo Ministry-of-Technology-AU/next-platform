@@ -491,6 +491,16 @@ export function SlotsWizard({ host, initial }: SlotsWizardProps) {
             error: rulesError,
             content: (
                 <div className="flex flex-col gap-5">
+                    <div className="space-y-1 rounded-lg bg-muted/50 p-4 text-sm">
+                        <p className="font-semibold">Bookings are confirmed immediately</p>
+                        <p className="text-muted-foreground">
+                            There’s no approval step. If you need to decline a booking after review, email the person your reason,
+                            then open Manage bookings and select “Cancel this booking” under their name.
+                        </p>
+                        <p className="text-muted-foreground">
+                            Deleting the event in Google Calendar removes it for the whole group and leaves the booking confirmed in MeetCat.
+                        </p>
+                    </div>
                     <div className="flex flex-col gap-2">
                         <Label id="sl-buffer-label">Break after each slot</Label>
                         <CompactChoice
