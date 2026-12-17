@@ -1,72 +1,77 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { CategoryFilter } from "./types";
-import { categories, searchSuggestions as suggestions, skills } from "./data";
-import { countByCategory, filterSkills } from "./utils";
+import type { CategoryFilter, PeriodFilter } from "./types";
+import { categories, skills } from "./data";
+import { countByCategory, filterSkills, inCategory } from "./utils";
 import SkillSearch from "./_components/SkillSearch";
-import CategoryGrid from "./_components/CategoryGrid";
+import CategoryPills from "./_components/CategoryGrid";
 import SkillCard from "./_components/SkillCard";
 import EmptyState from "./_components/EmptyState";
 
 export default function SkillMarketplaceClient() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryFilter>("all");
+  const [period, setPeriod] = useState<PeriodFilter>("all");
+  const [now] = useState(() => new Date());
 
-  const counts = useMemo(() => countByCategory(skills), []);
+  const matching = useMemo(
+    () => filterSkills(skills, query, period, now),
+    [query, period, now]
+  );
+  const counts = useMemo(() => countByCategory(matching), [matching]);
   const results = useMemo(
-    () => filterSkills(skills, query, category),
-    [query, category]
+    () => matching.filter((skill) => inCategory(skill, category)),
+    [matching, category]
   );
 
-  const activeCategory = categories.find((item) => item.id === category);
-  const heading = activeCategory ? activeCategory.label : "All skills";
-
   return (
-    <div className="space-y-8 pt-6">
+    <div className="space-y-3 pt-5">
       <SkillSearch
         value={query}
         onChange={setQuery}
-        suggestions={suggestions}
+        period={period}
+        onPeriodChange={setPeriod}
       />
-
-      <CategoryGrid
+      <CategoryPills
         categories={categories}
         counts={counts}
+        total={matching.length}
         selected={category}
         onSelect={setCategory}
       />
 
-      <section aria-labelledby="skill-results-heading" className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2
-            id="skill-results-heading"
-            className="font-heading text-xl font-semibold"
-          >
-            {heading}
-          </h2>
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {results.length} {results.length === 1 ? "skill" : "skills"}
-          </p>
-        </div>
-
-        {results.length === 0 ? (
-          <EmptyState
-            hasFilters={query.trim() !== "" || category !== "all"}
-            totalSkills={skills.length}
-            onReset={() => {
-              setQuery("");
-              setCategory("all");
-            }}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {results.length === 0 ? (
+        <EmptyState
+          hasFilters={query.trim() !== "" || category !== "all" || period !== "all"}
+          totalSkills={skills.length}
+          onReset={() => {
+            setQuery("");
+            setCategory("all");
+            setPeriod("all");
+          }}
+        />
+      ) : (
+        <div
+          role="region"
+          aria-label="Skills"
+          tabIndex={0}
+          className="rounded-xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:max-h-[max(24rem,calc(100dvh-17rem))] md:overflow-y-auto"
+        >
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {results.map((skill) => (
-              <SkillCard key={skill.slug} skill={skill} />
+              <SkillCard
+                key={skill.slug}
+                skill={skill}
+                now={now}
+                categoryLabel={
+                  categories.find((item) => item.id === skill.category)?.label ?? ""
+                }
+              />
             ))}
-          </div>
-        )}
-      </section>
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

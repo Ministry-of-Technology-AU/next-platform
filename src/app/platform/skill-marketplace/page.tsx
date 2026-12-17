@@ -10,7 +10,7 @@ export default async function SkillMarketplacePage() {
       <PageTitle
         text="There's a skill for that"
         icon={Sparkles}
-        subheading="Ready-made Claude skills for Ashoka problems. Search for the thing you are stuck on, or browse by what you are doing this week."
+        subheading="Ready-made Claude skills for Ashoka problems. Pick a category or search for what you are stuck on."
       />
       <SkillMarketplaceClient />
     </div>
