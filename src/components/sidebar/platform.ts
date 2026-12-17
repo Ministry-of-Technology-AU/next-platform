@@ -20,6 +20,7 @@ import {
   Library,
   MapPinned,
   UserCog,
+  Sparkles,
 } from "lucide-react";
 import { TofuIcon } from "./tofu-icon";
 import type { SidebarInterface } from "./types";
@@ -108,6 +109,7 @@ export const platformSidebar: SidebarInterface = {
         },
         { title: "Games and Puzzles", icon: Puzzle, href: "/games", isComingSoon: true },
         { title: "Secret Santa", icon: Gift, href: "/games/secret-santa", isNew: true },
+        { title: "Skill Marketplace", icon: Sparkles, href: "/skill-marketplace", isNew: true },
         { title: "Tofu", icon: TofuIcon, href: "/tofu", isComingSoon: true },
       ],
     },
