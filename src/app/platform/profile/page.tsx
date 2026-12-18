@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UserData, validatePhoneNumber as validatePhone } from "./types";
 import PageTitle from "@/components/page-title";
+import { ConnectedAccounts } from "./_components/connected-accounts";
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
@@ -265,11 +266,11 @@ export default function ProfilePage() {
             </Card>
 
             <Card>
-              <Tabs defaultValue="deactivate" className="w-full">
+              <Tabs defaultValue="linked" className="w-full">
                 <CardHeader className="pb-3">
                   <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="linked">Connected accounts</TabsTrigger>
                     <TabsTrigger value="deactivate">Deactivate Account</TabsTrigger>
-                    <TabsTrigger value="linked">Linked Account</TabsTrigger>
                   </TabsList>
                 </CardHeader>
                 <CardContent>
@@ -316,9 +317,7 @@ export default function ProfilePage() {
                     </TabsContent>
 
                     <TabsContent value="linked" className="mt-0">
-                      <div className="py-8 text-center text-muted-foreground">
-                        <p>No linked accounts found.</p>
-                      </div>
+                      <ConnectedAccounts />
                     </TabsContent>
                   </TabsContents>
                 </CardContent>

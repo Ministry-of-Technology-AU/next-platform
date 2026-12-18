@@ -50,7 +50,7 @@ export default function RecentlyVisited({ className }: RecentlyVisitedProps) {
   // Fallback paths in priority order
   const FALLBACK_PATHS = [
     '/platform/trajectory-planner',
-    '/platform/when2meet',
+    '/platform/meetcat',
     '/platform/organisations-catalog',
     '/platform/events-calendar',
   ];

@@ -1,5 +1,6 @@
 import {
   Home,
+  Gift,
   MailPlus,
   Puzzle,
   BadgeInfo,
@@ -107,6 +108,7 @@ export const platformSidebar: SidebarInterface = {
           hideFor: ["ashoka_admin"],
         },
         { title: "Games and Puzzles", icon: Puzzle, href: "/games", isComingSoon: true },
+        { title: "Secret Santa", icon: Gift, href: "/games/secret-santa", isNew: true },
         { title: "Tofu", icon: TofuIcon, href: "/tofu", isComingSoon: true },
       ],
     },
@@ -137,7 +139,7 @@ export const platformSidebar: SidebarInterface = {
           href: "/organisations-catalog",
         },
         { title: "Inductions", icon: FileUser, href: "/inductions" },
-        { title: "When2meet", icon: CalendarSearch, href: "/when2meet" },
+        { title: "MeetCat", icon: CalendarSearch, href: "/meetcat" },
       ],
     },
     {

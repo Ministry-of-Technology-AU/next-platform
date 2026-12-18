@@ -48,9 +48,9 @@ export function WhatsNewModal() {
 
                 // Check if user has already dismissed this version
                 const dismissedVersion = localStorage.getItem(STORAGE_KEY);
-                const isWhen2MeetPage = window.location.pathname.includes('/when2meet');
+                const isMeetCatPage = window.location.pathname.includes('/meetcat');
 
-                if (dismissedVersion !== whatsNewData.version && !isWhen2MeetPage) {
+                if (dismissedVersion !== whatsNewData.version && !isMeetCatPage) {
                     // Show modal after a small delay for page to load
                     setTimeout(() => {
                         setIsOpen(true);
