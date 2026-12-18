@@ -1,128 +1,92 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import DOMPurify from 'isomorphic-dompurify';
+import { z } from 'zod';
+import { requireAuth } from '@/lib/auth';
 import { strapiGet } from '@/lib/apis/strapi';
+import { withCacheControl } from '@/lib/cache/headers';
+import { sharedCache } from '@/lib/cache/shared';
+import { CACHE_TAGS } from '@/lib/cache/tags';
+import { sanitizeHtml } from '@/lib/forms/sanitize';
+import { platform } from '@/lib/platform-logger';
+import type { IntercolEvent } from '@/app/platform/intercol-events/types';
 
-let cachedEvents: any = null;
-let cacheTimestamp = 0;
-const CACHE_TTL = 60 * 1000; // 1 minute
+const optionalText = z.string().nullish();
+const link = z.url({ protocol: /^https?$/ }).nullable().catch(null);
+const fields = z.object({
+  event_title: optionalText, college_name: optionalText, location: optionalText,
+  category: z.string().trim().toLowerCase().pipe(z.enum(['sports', 'cultural', 'academic', 'tech', 'other'])).catch('other'),
+  event_type: z.enum(['fest', 'single_event', 'seminar', 'conference']).catch('single_event'),
+  short_description: optionalText, description: z.string().catch(''),
+  from: optionalText, to: optionalText, deadline: optionalText, tag: optionalText,
+  image_url: link, form_link: link, website_link: link,
+});
+
+const rows = z.array(z.object({
+  id: z.union([z.string(), z.number()]),
+  attributes: fields.nullish(),
+}).passthrough());
+const envelope = z.object({ data: rows });
+const responseSchema = z.union([rows, envelope, z.object({ data: envelope })]);
+
+const getEvents = sharedCache(async (): Promise<IntercolEvent[]> => {
+  const result = responseSchema.parse(await strapiGet('/intercollegiate-events', {
+    sort: ['from:asc'],
+    pagination: { pageSize: 1000 },
+  }));
+  const data = Array.isArray(result) ? result : result.data;
+  const events = Array.isArray(data) ? data : data.data;
+
+  return events.map(item => {
+    const attrs = item.attributes ?? fields.parse(item);
+    const source = attrs.description || attrs.short_description || '';
+    const html = sanitizeHtml(source);
+    // Editor exports can wrap escaped Markdown in paragraphs and breaks.
+    const markdown = source
+      .replace(/<br\s*\/?>|<\/p>/gi, '\n')
+      .replace(/<p>/gi, '')
+      .replace(/\\(?=[*#_]|[ \t]*$)/gm, '')
+      .trim();
+    const isMarkdown = !/<[a-z][^>]*>/i.test(html) ||
+      (!/<(?!p\b|br\b)[a-z]/i.test(html) && /(\*\*|^#{1,6} )/m.test(markdown));
+
+    return {
+      id: String(item.id),
+      name: attrs.event_title || 'Untitled Event',
+      hostCollege: attrs.college_name || 'College not specified',
+      category: attrs.category,
+      eventType: attrs.event_type,
+      description: DOMPurify.sanitize(attrs.short_description ?? '', {
+        ALLOWED_TAGS: [], RETURN_DOM_FRAGMENT: true,
+      }).textContent
+        ?.replace(/\\(?=[*#_]|[ \t]*$)/gm, '')
+        .replace(/\*\*|^#{1,6} /gm, '') ?? '',
+      fullDescription: isMarkdown ? markdown : html,
+      descriptionFormat: isMarkdown ? 'markdown' : 'html',
+      bannerUrl: attrs.image_url,
+      location: attrs.location || 'Location not specified',
+      startDate: attrs.from || '',
+      endDate: attrs.to || null,
+      registrationUrl: attrs.form_link,
+      registrationDeadline: attrs.deadline || null,
+      websiteUrl: attrs.website_link,
+      tags: attrs.tag || '',
+    };
+  });
+}, ['intercol-events-v2'], {
+  tags: [CACHE_TAGS.intercolEvents],
+  revalidate: 24 * 60 * 60,
+});
 
 export async function GET() {
   try {
-    // Check authentication
-    const session = await auth();
-
-    if (!session?.user?.email) {
-      return NextResponse.json(
-        { success: false, error: 'Authentication required' },
-        { status: 401 }
-      );
-    }
-
-    const now = Date.now();
-
-    // Fetch from Strapi if cache is empty or expired
-    if (!cachedEvents || now - cacheTimestamp > CACHE_TTL) {
-      try {
-        const eventsReq = await strapiGet('/intercollegiate-events', {
-          sort: ['from:asc'],
-          pagination: {
-            pageSize: 1000,
-          },
-        });
-
-        cachedEvents = eventsReq;
-        cacheTimestamp = now;
-      } catch (strapiError) {
-        console.error('Strapi API error in intercol-events:', strapiError);
-
-        return NextResponse.json(
-          {
-            success: false,
-            error: 'Failed to fetch events from Strapi',
-          },
-          { status: 500 }
-        );
-      }
-    }
-
-    // Handle Strapi response structures
-    let eventsData = [];
-
-    if (Array.isArray(cachedEvents)) {
-      eventsData = cachedEvents;
-    } else if (Array.isArray(cachedEvents?.data)) {
-      eventsData = cachedEvents.data;
-    } else if (Array.isArray(cachedEvents?.data?.data)) {
-      eventsData = cachedEvents.data.data;
-    } else {
-      console.error('Unexpected Strapi response:', cachedEvents);
-
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Invalid response structure from Strapi',
-        },
-        { status: 500 }
-      );
-    }
-
-    // Transform Strapi data into frontend format
-    const events = eventsData.map((item: any) => {
-      const attrs = item.attributes || item;
-
-      const rawCategory = String(attrs.category || 'other')
-        .trim()
-        .toLowerCase();
-
-      const validCategories = [
-        'sports',
-        'cultural',
-        'academic',
-        'tech',
-        'other',
-      ];
-
-      const category = validCategories.includes(rawCategory)
-        ? rawCategory
-        : 'other';
-
-      return {
-        id: item.id.toString(),
-        name: attrs.event_title || 'Untitled Event',
-        hostCollege: attrs.college_name || 'College not specified',
-        category,
-        eventType: attrs.event_type || 'single_event',
-        description: attrs.short_description || '',
-        fullDescription:
-          typeof attrs.description === 'string'
-            ? attrs.description
-            : '',
-        bannerUrl: attrs.image_url || null,
-        location: attrs.location || 'Location not specified',
-        startDate: attrs.from || '',
-        endDate: attrs.to || null,
-        registrationUrl: attrs.form_link || null,
-        registrationDeadline: attrs.deadline || null,
-        websiteUrl: attrs.website_link || null,
-        tags: attrs.tag || '',
-      };
-    });
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        events,
-      },
-    });
+    const auth = await requireAuth();
+    if (auth instanceof NextResponse) return withCacheControl(auth, 'private');
+    const events = await getEvents();
+    return withCacheControl(NextResponse.json({ success: true, data: { events } }), 'private');
   } catch (error) {
-    console.error('Error fetching intercollegiate events:', error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Failed to fetch intercollegiate events',
-      },
-      { status: 500 }
-    );
+    platform.error('Unable to load intercollegiate events', error);
+    return withCacheControl(NextResponse.json({
+      success: false, error: 'Unable to load events.',
+    }, { status: 500 }), 'private');
   }
 }

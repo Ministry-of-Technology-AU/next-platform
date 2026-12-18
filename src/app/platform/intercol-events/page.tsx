@@ -4,7 +4,7 @@ import { EventsClient } from './client';
 
 export default function IntercolEventsPage() {
   return (
-    <div className="pt-6 px-6">
+    <div className="min-w-0 pt-6 px-4 sm:px-6">
       <PageTitle
         icon={CalendarDays}
         text="Intercollegiate Events"

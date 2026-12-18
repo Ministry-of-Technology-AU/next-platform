@@ -19,6 +19,7 @@ export type EventType =
     eventType: EventType;
     description: string;
     fullDescription: string;
+    descriptionFormat: 'markdown' | 'html';
     bannerUrl: string | null;
     location: string;
     startDate: string;

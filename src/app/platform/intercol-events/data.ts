@@ -9,7 +9,7 @@ interface EventsApiResponse {
 }
 
 export async function getEvents(): Promise<IntercolEvent[]> {
-  const response = await fetch('/api/platform/intercol-events');
+  const response = await fetch('/api/platform/intercol-events', { cache: 'no-store' });
 
   if (!response.ok) {
     throw new Error('Failed to fetch intercollegiate events');
