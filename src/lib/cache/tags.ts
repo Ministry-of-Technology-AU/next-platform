@@ -10,6 +10,7 @@
  */
 
 export const CACHE_TAGS = {
+  intercolEvents: 'intercol-events',
   adverts: 'adverts',
   metrics: 'metrics',
   organisations: 'organisations',
@@ -28,6 +29,7 @@ export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
  * Strapi before relying on a new entry.
  */
 export const STRAPI_MODEL_TAGS: Readonly<Record<string, readonly CacheTag[]>> = {
+  'intercollegiate-event': [CACHE_TAGS.intercolEvents],
   advertisement: [CACHE_TAGS.adverts],
   organisation: [CACHE_TAGS.organisations],
   course: [CACHE_TAGS.courses],
