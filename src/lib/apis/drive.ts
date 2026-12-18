@@ -1,4 +1,4 @@
-import { google } from 'googleapis';
+import { auth, drive as createDrive } from '@googleapis/drive';
 import { Readable } from 'stream';
 
 // Google Drive OAuth2 Configuration
@@ -7,18 +7,18 @@ const DRIVE_CLIENT_SECRET = process.env.DRIVE_CLIENT_SECRET;
 const DRIVE_REDIRECT_URI = "https://developers.google.com/oauthplayground";
 const DRIVE_REFRESH_TOKEN = process.env.DRIVE_REFRESH_TOKEN;
 
-const oauth2Client = new google.auth.OAuth2(
-  DRIVE_CLIENT_ID,
-  DRIVE_CLIENT_SECRET,
-  DRIVE_REDIRECT_URI
+const oauth2Client = new auth.OAuth2(
+    DRIVE_CLIENT_ID,
+    DRIVE_CLIENT_SECRET,
+    DRIVE_REDIRECT_URI
 );
 
 oauth2Client.setCredentials({
-  refresh_token: DRIVE_REFRESH_TOKEN,
+    refresh_token: DRIVE_REFRESH_TOKEN,
 });
 
 // Initialize Google Drive API
-const drive = google.drive({
+const drive = createDrive({
     version: 'v3',
     auth: oauth2Client,
 });
@@ -45,7 +45,7 @@ export async function uploadToDrive(file: DriveFile): Promise<UploadedFile> {
         const bufferStream = new Readable();
         bufferStream.push(file.content);
         bufferStream.push(null); // End the stream
-        
+
         const response = await drive.files.create({
             requestBody: {
                 name: file.filename,
@@ -153,7 +153,7 @@ export async function downloadFromDrive(fileId: string): Promise<DriveFile> {
 export async function deleteFromDrive(fileId: string): Promise<void> {
     try {
         await drive.files.delete({ fileId });
-        console.log(`File ${fileId} deleted successfully.`);
+        platform.log(`File ${fileId} deleted successfully.`);
     } catch (error) {
         console.error(`Error deleting file ${fileId}:`, error instanceof Error ? error.message : 'Unknown error');
         throw error;
@@ -167,7 +167,7 @@ export async function getEmailAttachments(attachmentPath: string): Promise<Drive
     if (!attachmentPath) return [];
 
     const attachmentIds = extractFileIds(attachmentPath);
-    
+
     const attachments = await Promise.all(
         attachmentIds.map(async (fileId) => {
             try {
@@ -181,6 +181,44 @@ export async function getEmailAttachments(attachmentPath: string): Promise<Drive
 
     // Filter out any null attachments (failed downloads)
     return attachments.filter((attachment): attachment is DriveFile => attachment !== null);
+}
+
+/**
+ * Get public embed link from Drive file ID
+ * Returns a URL that can be used directly in HTML img src
+ */
+export function getPublicEmbedLink(fileId: string): string {
+    return `https://drive.google.com/uc?export=view&id=${fileId}`;
+}
+
+/**
+ * Upload image file to Drive and return public embed link
+ */
+export async function uploadImageAndGetEmbedLink(
+    file: File | Buffer,
+    filename: string
+): Promise<string> {
+    try {
+        // Convert File to Buffer if needed
+        let buffer: Buffer;
+        if (file instanceof File) {
+            const arrayBuffer = await file.arrayBuffer();
+            buffer = Buffer.from(arrayBuffer);
+        } else {
+            buffer = file;
+        }
+
+        const driveFile: DriveFile = {
+            filename,
+            content: buffer,
+            contentType: file instanceof File ? file.type : 'image/jpeg',
+        };
+
+        const uploadedFile = await uploadToDrive(driveFile);
+        return getPublicEmbedLink(uploadedFile.id);
+    } catch (error) {
+        throw new Error(`Failed to upload image and get embed link: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
 }
 
 export { drive };

@@ -3,13 +3,14 @@ import { Nunito, Nunito_Sans } from "next/font/google";
 import "../globals.css";
 import Navbar from "@/components/navbar/navbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/sidebar/app-sidebar";
+import { AppSidebar } from "@/components/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TourProvider } from "@/components/guided-tour";
 import { Suspense } from "react";
 import { NewToolAlert } from "@/components/new-tool-alert";
 import { WhatsNewModal } from "@/components/whats-new-modal";
 import { RecentPageTracker } from "@/components/landing-page/recent-page-tracker";
+import { auth } from "@/auth";
 
 const nunito = Nunito({
   variable: "--font-heading",
@@ -28,11 +29,19 @@ export const metadata: Metadata = {
   description: "Engineered by the Ministry of Technology of Ashoka University",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
+  const isAshokaAdmin = session?.user?.role === "ashoka_admin";
+  // Sidebar is resolved once here, from the session's role. Layouts persist
+  // across client-side navigation, so this does not run again as the user
+  // moves between tools — only on a full page load.
+  const role = session?.user?.role;
+  const access = session?.user?.access ?? [];
+
   return (
     <div className={`${nunito.variable} ${nunitoSans.variable} antialiased`}>
       <TooltipProvider>
@@ -40,16 +49,17 @@ export default function RootLayout({
           autoStart={false}
         >
           <SidebarProvider defaultOpen={false}>
-            <NewToolAlert
-              href="/platform/ashokan-around"
-              title="Ashokan Around"
-              checkSeenKey="ASHOKA_AROUND_LAYOUT_ALERT_SEEN_V1"
-              blockIfNewVersion={true}
-            />
+            {!isAshokaAdmin && (
+              <NewToolAlert
+                href="/platform/sg-rti"
+                title="SG: Right to Information"
+                hideUntilWhatsNewDismissed
+              />
+            )}
             <WhatsNewModal />
             <RecentPageTracker />
             <div className="flex min-h-screen w-full overflow-x-hidden">
-              <AppSidebar />
+              <AppSidebar interfaceId="platform" role={role} access={access} />
               <div className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto">
                 <Navbar />
                 <Suspense>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { toPng } from "html-to-image";
 import { CourseSelection } from "./components/course-selection";
@@ -11,6 +11,7 @@ import type {
   ScheduledCourse,
   TimetableDraft,
 } from "./types";
+import { slotsOverlap } from "./utils";
 import {
   Dialog,
   DialogContent,
@@ -34,10 +35,25 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
 
   const [drafts, setDrafts] = useState<TimetableDraft[]>(() => {
     if (Array.isArray(initialDrafts) && initialDrafts.length > 0) {
+      const freshCourseMap = new Map(courses.map((c) => [c.code, c]));
       return initialDrafts.map((d: any) => ({
         ...d,
         createdAt: d.createdAt ? new Date(d.createdAt) : new Date(),
         updatedAt: d.updatedAt ? new Date(d.updatedAt) : new Date(),
+        courses: (d.courses ?? []).map((savedCourse: any) => {
+          const fresh = freshCourseMap.get(savedCourse.code);
+          if (!fresh) return savedCourse;
+          return {
+            ...savedCourse,
+            credits: fresh.credits,
+            name: fresh.name,
+            professor: fresh.professor,
+            location: fresh.location,
+            description: fresh.description,
+            prerequisites: fresh.prerequisites,
+            department: fresh.department,
+          };
+        }),
       }));
     }
     return [
@@ -59,16 +75,133 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
     return "1";
   });
 
-  // If initialDrafts changes, update drafts and activeDraftId
+  // If initialDrafts changes, reconcile stale course timings against fresh backend data
   useEffect(() => {
-    if (Array.isArray(initialDrafts) && initialDrafts.length > 0) {
-      setDrafts(initialDrafts.map((d: any) => ({
+    if (!Array.isArray(initialDrafts) || initialDrafts.length === 0) return;
+
+    // Build a lookup map from course code -> fresh course data
+    const freshCourseMap = new Map(courses.map((c) => [c.code, c]));
+
+    // Helper: check if two TimeSlot arrays are identical
+    const timeSlotsChanged = (saved: typeof courses[0]['timeSlots'], fresh: typeof courses[0]['timeSlots']): boolean => {
+      if (saved.length !== fresh.length) return true;
+      return saved.some((s, i) => s.day !== fresh[i].day || s.slot !== fresh[i].slot);
+    };
+
+    // Helper: check for conflict between a course and a list of OTHER courses
+    const hasConflictWith = (
+      candidateSlots: typeof courses[0]['timeSlots'],
+      others: ScheduledCourse[],
+      excludeId: string
+    ) => {
+      for (const ts of candidateSlots) {
+        for (const other of others) {
+          if (other.id === excludeId) continue;
+          for (const ots of other.timeSlots) {
+            if (ots.day === ts.day && slotsOverlap(ots.slot, ts.slot)) {
+              return { clash: true, with: other };
+            }
+          }
+        }
+      }
+      return { clash: false };
+    };
+
+    const reconciledDrafts = initialDrafts.map((d: any) => {
+      const parsedDraft: TimetableDraft = {
         ...d,
         createdAt: d.createdAt ? new Date(d.createdAt) : new Date(),
         updatedAt: d.updatedAt ? new Date(d.updatedAt) : new Date(),
-      })));
-      setActiveDraftId(initialDrafts[0].id);
-    }
+      };
+
+      const updatedCourses: ScheduledCourse[] = [];
+      const timingChangedAndFit: string[] = [];
+      const removedDueToClash: { code: string; clashWith: string }[] = [];
+
+      for (const savedCourse of parsedDraft.courses) {
+        const freshCourse = freshCourseMap.get(savedCourse.code);
+
+        // Course no longer exists in backend — keep as-is (or you could remove; keeping for now)
+        if (!freshCourse) {
+          updatedCourses.push(savedCourse);
+          continue;
+        }
+
+        const changed = timeSlotsChanged(savedCourse.timeSlots, freshCourse.timeSlots);
+
+        if (!changed) {
+          // Merge fresh metadata (credits, name, professor, etc.) while keeping saved color
+          updatedCourses.push({
+            ...savedCourse,
+            credits: freshCourse.credits,
+            name: freshCourse.name,
+            professor: freshCourse.professor,
+            location: freshCourse.location,
+            description: freshCourse.description,
+            prerequisites: freshCourse.prerequisites,
+            department: freshCourse.department,
+          });
+          continue;
+        }
+
+        // Timing changed — check if the NEW timings clash with other courses already accepted
+        const conflictResult = hasConflictWith(freshCourse.timeSlots, updatedCourses, savedCourse.id);
+
+        if (conflictResult.clash) {
+          // Remove this course and record for notification
+          removedDueToClash.push({
+            code: savedCourse.code,
+            clashWith: conflictResult.with!.code,
+          });
+        } else {
+          // Update to fresh timings and all metadata, keep color and user-specific metadata
+          updatedCourses.push({
+            ...savedCourse,
+            timeSlots: freshCourse.timeSlots,
+            hasSaturday: freshCourse.hasSaturday,
+            credits: freshCourse.credits,
+            name: freshCourse.name,
+            professor: freshCourse.professor,
+            location: freshCourse.location,
+            description: freshCourse.description,
+            prerequisites: freshCourse.prerequisites,
+            department: freshCourse.department,
+          });
+          timingChangedAndFit.push(savedCourse.code);
+        }
+      }
+
+      // Fire toasts for this draft (group them for UX)
+      if (timingChangedAndFit.length > 0) {
+        const courseList = timingChangedAndFit.join(", ");
+        toast.info(
+          `📅 Timing update in "${parsedDraft.name}": ${courseList} — new schedule applied, no conflicts.`,
+          { duration: 6000 }
+        );
+      }
+
+      for (const removed of removedDueToClash) {
+        toast.error(
+          `⚠️ "${parsedDraft.name}": ${removed.code} was removed — its updated timing now clashes with ${removed.clashWith}.`,
+          {
+            duration: 8000,
+            style: {
+              backgroundColor: '#87281B',
+              color: 'white',
+              border: '2px solid #5a1812',
+              fontSize: '14px',
+              fontWeight: 'bold',
+            },
+          }
+        );
+      }
+
+      return { ...parsedDraft, courses: updatedCourses };
+    });
+
+    setDrafts(reconciledDrafts);
+    setActiveDraftId(reconciledDrafts[0].id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialDrafts]);
   const [lockedCourses, setLockedCourses] = useState<Set<string>>(new Set());
   // State for color picker
@@ -79,6 +212,72 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
     show: false,
     course: null,
   });
+
+  // Activity tracking for auto-sync
+  const isDirtyRef = useRef(false);
+  const markDirty = useCallback(() => {
+    isDirtyRef.current = true;
+  }, []);
+
+  // Save logic (lifted from DraftTabs for auto-sync)
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSaveDraft = useCallback(async (isAutoSave = false) => {
+    const activeDraft = drafts.find(d => d.id === activeDraftId);
+    if (!activeDraft) {
+      if (!isAutoSave) toast.error("Active draft not found");
+      return;
+    }
+    if (activeDraft.courses.length === 0) {
+      if (!isAutoSave) toast.error("No courses to save in the current draft");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      const updatedDrafts = drafts.map(d => d.id === activeDraft.id ? { ...activeDraft, updatedAt: new Date().toISOString() } : d);
+      const response = await fetch(`/api/platform/semester-planner/drafts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ drafts: updatedDrafts }),
+      });
+      const result = await response.json();
+      if (result.success) {
+        isDirtyRef.current = false; // Reset dirty flag on successful save
+        if (isAutoSave) {
+          toast.success(`Draft "${activeDraft.name}" auto-saved successfully!`, { duration: 2500 });
+        } else {
+          toast.success(`Draft "${activeDraft.name}" saved successfully!`);
+        }
+      } else {
+        toast.error(result.error || 'Failed to save draft');
+      }
+    } catch (error) {
+      console.error('Error saving draft:', error);
+      toast.error('Failed to save draft. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [drafts, activeDraftId]);
+
+  // Manual save (shows manual save success toast)
+  const handleManualSave = useCallback(async () => {
+    await handleSaveDraft(false);
+  }, [handleSaveDraft]);
+
+  // Auto-sync: save every 20 seconds ONLY if there is user activity (isDirtyRef is true)
+  const handleSaveDraftRef = useRef(handleSaveDraft);
+  useEffect(() => {
+    handleSaveDraftRef.current = handleSaveDraft;
+  }, [handleSaveDraft]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (isDirtyRef.current) {
+        handleSaveDraftRef.current(true); // isAutoSave = true
+      }
+    }, 20000);
+    return () => clearInterval(interval);
+  }, []);
 
   const [isFullScreen, setIsFullScreen] = useState(false);
 
@@ -108,7 +307,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
           for (const existingTimeSlot of existingCourse.timeSlots) {
             if (
               existingTimeSlot.day === newTimeSlot.day &&
-              existingTimeSlot.slot === newTimeSlot.slot
+              slotsOverlap(existingTimeSlot.slot, newTimeSlot.slot)
             ) {
               return {
                 hasConflict: true,
@@ -169,6 +368,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
       const color = DEPARTMENT_COLOR_MAP[course.department] || COURSE_COLORS[0];
       const scheduledCourse: ScheduledCourse = { ...course, color };
 
+      markDirty();
       setDrafts((prev) =>
         prev.map((draft) =>
           draft.id === activeDraftId
@@ -223,6 +423,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
   // Color picker is now only for changing color, not for adding
   const handleColorSelect = useCallback(
     (course: Course, color: string) => {
+      markDirty();
       setDrafts((prev) =>
         prev.map((draft) =>
           draft.id === activeDraftId
@@ -244,6 +445,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
 
   const handleRemoveCourse = useCallback(
     (courseId: string, day: string, slot: string) => {
+      markDirty();
       setDrafts((prev) =>
         prev.map((draft) =>
           draft.id === activeDraftId
@@ -254,7 +456,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
                   !(
                     course.id === courseId &&
                     course.timeSlots.some(
-                      (ts) => ts.day === day && ts.slot === slot
+                      (ts) => ts.day === day && slotsOverlap(ts.slot, slot)
                     )
                   )
               ),
@@ -265,10 +467,13 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
       );
 
       // Remove from locked courses if it was locked
-      const key = `${courseId}-${day}-${slot}`;
       setLockedCourses((prev) => {
         const newSet = new Set(prev);
-        newSet.delete(key);
+        for (const k of newSet) {
+          if (k.startsWith(`${courseId}-`)) {
+            newSet.delete(k);
+          }
+        }
         return newSet;
       });
 
@@ -281,12 +486,11 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
     const lockedCoursesList: ScheduledCourse[] = [];
 
     for (const course of activeDraft.courses) {
-      for (const timeSlot of course.timeSlots) {
-        const key = `${course.id}-${timeSlot.day}-${timeSlot.slot}`;
-        if (lockedCourses.has(key)) {
-          lockedCoursesList.push(course);
-          break; // Only add the course once even if multiple slots are locked
-        }
+      const isLocked = Array.from(lockedCourses).some((k) =>
+        k.startsWith(`${course.id}-`)
+      );
+      if (isLocked) {
+        lockedCoursesList.push(course);
       }
     }
 
@@ -305,6 +509,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
         updatedAt: new Date(),
       };
 
+      markDirty();
       setDrafts((prev) => [...prev, newDraft]);
       setActiveDraftId(newDraft.id);
 
@@ -333,6 +538,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
         updatedAt: new Date(),
       };
 
+      markDirty();
       setDrafts((prev) => [...prev, newDraft]);
       setActiveDraftId(newDraft.id);
       toast.success(`Draft "${newName}" created from "${sourceDraft.name}"`, {
@@ -344,8 +550,9 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
 
   const handleRenameDraft = useCallback((draftId: string, newName: string) => {
     if (!newName.trim()) return;
+    markDirty();
     setDrafts(prev => prev.map(d => d.id === draftId ? { ...d, name: newName.trim(), updatedAt: new Date() } : d));
-  }, []);
+  }, [markDirty]);
 
   const handleDeleteDraft = useCallback(
     (draftId: string) => {
@@ -354,6 +561,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
         return;
       }
 
+      markDirty();
       setDrafts((prev) => prev.filter((d) => d.id !== draftId));
 
       if (activeDraftId === draftId) {
@@ -455,6 +663,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
 
   const handleToggleLock = useCallback(
     (courseId: string, day: string, slot: string) => {
+      markDirty();
       const key = `${courseId}-${day}-${slot}`;
       setLockedCourses((prev) => {
         const newSet = new Set(prev);
@@ -477,6 +686,7 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
 
   const handleRecolorCourse = useCallback(
     (courseId: string, day: string, slot: string, color: string) => {
+      markDirty();
       setDrafts((prev) =>
         prev.map((draft) =>
           draft.id === activeDraftId
@@ -545,6 +755,8 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
               onDownloadTimetable={handleDownloadTimetable}
               onRenameDraft={handleRenameDraft}
               onToggleFullScreen={() => { }}
+              onSaveDraft={handleManualSave}
+              isSaving={isSaving}
               isFullScreenMode={true}
             >
               <TimetableGrid
@@ -573,6 +785,8 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
             onDownloadTimetable={handleDownloadTimetable}
             onRenameDraft={handleRenameDraft}
             onToggleFullScreen={handleToggleFullScreen}
+            onSaveDraft={handleManualSave}
+            isSaving={isSaving}
           >
 
             <TourStep
