@@ -1,8 +1,29 @@
 'use client';
 
+import type { Element, Root } from 'hast';
 import ReactMarkdown, { type Components } from 'react-markdown';
 
-// Raw HTML in the markdown is dropped (react-markdown's default), so Strapi content can't inject markup.
+// Only pair bare underline markers. Preserve nested Markdown and leave code
+// and all other HTML to ReactMarkdown's normal escaping.
+function underlinePlugin() {
+  function visit(parent: Root | Element) {
+    const starts: number[] = [];
+    for (let i = 0; i < parent.children.length; i++) {
+      const child = parent.children[i];
+      if (child.type === 'element') visit(child);
+      if (child.type !== 'raw') continue;
+      if (/^<u\s*>$/i.test(child.value)) starts.push(i);
+      if (!/^<\/u\s*>$/i.test(child.value)) continue;
+      const start = starts.pop();
+      if (start === undefined) continue;
+      const children = parent.children.slice(start + 1, i).filter((node) => node.type !== 'doctype');
+      parent.children.splice(start, i - start + 1, { type: 'element', tagName: 'u', properties: {}, children });
+      i = start;
+    }
+  }
+  return visit;
+}
+
 const COMPONENTS: Components = {
   h1: ({ children }) => <h1 className="mb-4 mt-8 text-2xl font-bold first:mt-0">{children}</h1>,
   h2: ({ children }) => <h2 className="mb-3 mt-8 text-xl font-bold first:mt-0">{children}</h2>,
@@ -29,16 +50,14 @@ const COMPONENTS: Components = {
   code: ({ children }) => <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em]">{children}</code>,
   pre: ({ children }) => <pre className="mb-4 overflow-x-auto rounded-lg bg-muted p-4 text-sm">{children}</pre>,
   hr: () => <hr className="my-6 border-border" />,
-  img: ({ src, alt }) =>
-    // eslint-disable-next-line @next/next/no-img-element
-    typeof src === 'string' ? <img src={src} alt={alt ?? ''} loading="lazy" className="my-4 max-w-full rounded-lg" /> : null,
+  img: () => null,
 };
 
 /** Renders a Strapi classic rich text (markdown) document in the viewer. */
 export function RichTextViewer({ markdown }: { markdown: string }) {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-6 text-sm sm:px-8 sm:py-8 sm:text-base">
-      <ReactMarkdown components={COMPONENTS}>{markdown}</ReactMarkdown>
+    <div className="[&_:is(h1,h2,h3,h4,h5,h6)]:text-left! mx-auto max-w-3xl px-5 py-6 text-sm sm:px-8 sm:py-8 sm:text-base">
+      <ReactMarkdown components={COMPONENTS} rehypePlugins={[underlinePlugin]}>{markdown}</ReactMarkdown>
     </div>
   );
 }

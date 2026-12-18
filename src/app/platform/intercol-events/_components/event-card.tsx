@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { memo, useState } from 'react';
 import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
-import { toast } from 'sonner';
+import { sharePageLink } from '@/lib/share-page-link';
 import { Dialog, DialogClose, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { getOptimizedImageUrl } from '@/lib/apis/cloudinary-url';
 import { haptic } from '@/lib/haptics';
@@ -90,26 +90,6 @@ interface EventCardProps {
   event: IntercolEvent;
 }
 
-async function shareEvent(event: IntercolEvent) {
-  void haptic.tap();
-  const link = new URL(window.location.pathname, window.location.origin);
-  link.searchParams.set('event', event.id);
-  if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-    try {
-      await navigator.share({ title: event.name, url: link.href });
-      return;
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(link.href);
-    toast.success('Event link copied');
-  } catch {
-    toast.error('Could not copy the link. Copy it from the address bar.');
-  }
-}
-
 export const EventCard = memo(function EventCard({ event, linked, today }: EventCardProps & { linked: boolean; today: string }) {
   const categoryLabel = CATEGORY_LABELS[event.category];
   const dateText = formatDateRange(event.startDate, event.endDate);
@@ -165,7 +145,7 @@ export const EventCard = memo(function EventCard({ event, linked, today }: Event
       >
         <div className="absolute top-3 right-3 z-10 flex gap-2">
           <Button size="icon" variant="outline" className="rounded-full bg-background"
-            aria-label="Share event" onClick={() => void shareEvent(event)}>
+            aria-label="Share event" onClick={() => void sharePageLink(event.name, { event: event.id }, 'Event link copied')}>
             <Share2 />
           </Button>
           <DialogClose asChild>

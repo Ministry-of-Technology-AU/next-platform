@@ -17,6 +17,7 @@ export const CACHE_TAGS = {
   courses: 'courses',
   trajectoryTemplates: 'trajectory-templates',
   sharedTrajectories: 'shared-trajectories',
+  ashokaWiki: 'ashoka-wiki',
   borrowAssets: 'borrow-assets',
   borrowAssetsPocs: 'borrow-assets-pocs',
 } as const;
@@ -39,6 +40,8 @@ export const STRAPI_MODEL_TAGS: Readonly<Record<string, readonly CacheTag[]>> = 
   user: [CACHE_TAGS.metrics],
   'dept-info': [CACHE_TAGS.trajectoryTemplates],
   'shared-trajectory': [CACHE_TAGS.sharedTrajectories],
+  'wiki-category': [CACHE_TAGS.ashokaWiki],
+  'platform-resource': [CACHE_TAGS.ashokaWiki],
   asset: [CACHE_TAGS.borrowAssets],
   'borrow-request': [CACHE_TAGS.borrowAssets],
   'borrow-assets-poc': [CACHE_TAGS.borrowAssetsPocs],

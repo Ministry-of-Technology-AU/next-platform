@@ -18,7 +18,7 @@ const ROW =
 const ACTIVE = 'bg-primary/10 font-semibold text-primary dark:text-primary-bright';
 
 export function FolderTree({ folders, view, favouriteCount, onSelect }: FolderTreeProps) {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(['academic']));
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set(folders.filter((f) => f.parentId === null).slice(0, 1).map((f) => f.id)));
   const roots = folders.filter((f) => f.parentId === null);
 
   const toggle = (id: string) =>
