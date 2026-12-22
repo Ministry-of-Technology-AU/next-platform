@@ -24,6 +24,7 @@ import type { Course } from "../types"
 import { TourStep } from "@/components/guided-tour";
 
 import { formatProfessorName } from "../utils";
+import { platform } from "@/lib/platform-logger";
 
 interface CourseSelectionProps {
   courses: Course[];
@@ -39,17 +40,19 @@ export function CourseSelection({
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Senior FC detection: parse CSV and extract LS codes. Ignore rows without LS code.
+  // Senior FC detection: parse CSV and extract LS codes for Senior Year sections (and optional remarks).
   const [seniorFCCodes, setSeniorFCCodes] = useState<Set<string>>(new Set());
+  const [fcRemarks, setFcRemarks] = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
-    fetch('/Senior FCs Monsoon 2026.csv')
+    fetch('/Senior FCs Spring 2027.csv')
       .then(res => {
         if (!res.ok) throw new Error('CSV fetch failed');
         return res.text();
       })
       .then(csvText => {
         const fullCodes = new Set<string>();
+        const remarksMap = new Map<string, string>();
         const lines = csvText.split('\n');
 
         for (let i = 1; i < lines.length; i++) {
@@ -72,20 +75,26 @@ export function CourseSelection({
           }
           fields.push(current.trim());
 
-          // Extract full LS Code (index 4) if present: "FC-0102-6"
+          const category = (fields[2] || '').trim().toLowerCase();
+          // Extract full LS Code (index 4) if present: "FC-0102-3"
           const lsCode = (fields[4] || '').trim().toUpperCase();
+          const remark = (fields[6] || '').trim();
 
-          if (lsCode && lsCode.length > 0) {
-            // Full LS Code present -> exact match on course code
+          if (!lsCode) continue;
+
+          if (category.includes('senior')) {
             fullCodes.add(lsCode);
           }
-          // Rows without LS Code are ignored
+          if (remark) {
+            remarksMap.set(lsCode, remark);
+          }
         }
 
         setSeniorFCCodes(fullCodes);
+        setFcRemarks(remarksMap);
       })
       .catch(err => {
-        console.warn('Could not load Senior FCs CSV:', err);
+        platform.warn('Could not load Senior FCs CSV:', err);
       });
   }, []);
 
@@ -113,6 +122,13 @@ export function CourseSelection({
       return seniorFCCodes.has(courseCode.trim().toUpperCase());
     };
   }, [seniorFCCodes]);
+
+  const getFCRemark = useMemo(() => {
+    return (courseCode: string): string | undefined => {
+      if (!courseCode) return undefined;
+      return fcRemarks.get(courseCode.trim().toUpperCase());
+    };
+  }, [fcRemarks]);
 
   const filteredCourses = useMemo(() => {
     return courses.filter((course) => {
@@ -189,6 +205,11 @@ export function CourseSelection({
                             Senior FC
                           </Badge>
                         )}
+                        {getFCRemark(course.code) && (
+                          <Badge className="text-[10px] px-1.5 py-0 h-4 bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/15">
+                            {getFCRemark(course.code)}
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {course.name}
@@ -227,6 +248,11 @@ export function CourseSelection({
                   {isSeniorFC(selectedCourse.code) && (
                     <Badge className="text-xs bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20">
                       Senior FC
+                    </Badge>
+                  )}
+                  {getFCRemark(selectedCourse.code) && (
+                    <Badge className="text-xs bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/15">
+                      {getFCRemark(selectedCourse.code)}
                     </Badge>
                   )}
                   {(selectedCourse as any).hasSaturday && (

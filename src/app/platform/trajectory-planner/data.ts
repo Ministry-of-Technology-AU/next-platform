@@ -1,4 +1,5 @@
 import type { GradeKey } from "@/app/platform/cgpa-planner/types"
+import { DEPT_NAMES, REP_TO_DEPT } from "@/lib/constants/dept-rep-map"
 import type { Course, CourseType, Credits, CreditCategory, DepartmentCode } from "./types"
 
 export { GRADE_OPTIONS } from "@/app/platform/cgpa-planner/utils"
@@ -157,17 +158,6 @@ export const CREDIT_CATEGORIES: ReadonlyArray<{ key: CreditCategory; label: stri
     { key: "openCredits", label: "Open" },
 ]
 
-export const DEPARTMENT_REPS: ReadonlyArray<{ dept: string; email: string }> = [
-    { dept: "Computer Science", email: "cs.rep@ashoka.edu.in" },
-    { dept: "Physics", email: "phys.rep@ashoka.edu.in" },
-    { dept: "Mathematics", email: "math.rep@ashoka.edu.in" },
-    { dept: "Biology", email: "biology_ugrep@ashoka.edu.in" },
-    { dept: "Economics", email: "econreps@ashoka.edu.in" },
-    { dept: "English", email: "english.rep@ashoka.edu.in" },
-    { dept: "History", email: "historyrepresentatives@ashoka.edu.in" },
-    { dept: "Psychology", email: "psy.rep@ashoka.edu.in" },
-    { dept: "Sociology/Anthropology", email: "soa.rep@ashoka.edu.in" },
-    { dept: "Political Science", email: "polsci.rep@ashoka.edu.in" },
-    { dept: "Chemistry", email: "chem.rep@ashoka.edu.in" },
-    { dept: "Philosophy", email: "philosophy.studentrep@ashoka.edu.in" },
-]
+export const DEPARTMENT_REPS: ReadonlyArray<{ dept: string; email: string }> = Object.entries(REP_TO_DEPT).map(
+    ([email, code]) => ({ dept: DEPT_NAMES[code] ?? code, email }),
+)

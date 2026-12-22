@@ -15,7 +15,16 @@ export const REP_TO_DEPT: Record<string, string> = {
     "soa.rep@ashoka.edu.in": "SOC",
     "polsci.rep@ashoka.edu.in": "POL",
     "chem.rep@ashoka.edu.in": "CHM",
-    "philosophy.rep@ashoka.edu.in": "PHIL",
+    "philosophy.studentrep@ashoka.edu.in": "PHIL",
+    "creativewriting.rep@ashoka.edu.in": "CW",
+    "studentrepresentative.visualarts@ashoka.edu.in": "VA",
+    "ms.rep@ashoka.edu.in": "MS",
+    "ent.reps@ashoka.edu.in": "ENT",
+    "ppe.rep@ashoka.edu.in": "PPE",
+    "performingarts.rep@ashoka.edu.in": "PA",
+    "evs.rep@ashoka.edu.in": "EVS",
+    "chinastudies.rep@ashoka.edu.in": "CHI",
+    "ir.rep@ashoka.edu.in": "IR",
 }
 
 // Get department code for a rep email
@@ -42,4 +51,13 @@ export const DEPT_NAMES: Record<string, string> = {
     "POL": "Political Science",
     "CHM": "Chemistry",
     "PHIL": "Philosophy",
+    "CW": "Creative Writing",
+    "VA": "Visual Arts",
+    "MS": "Media Studies",
+    "ENT": "Entrepreneurship",
+    "PPE": "Philosophy, Politics and Economics",
+    "PA": "Performing Arts",
+    "EVS": "Environmental Studies",
+    "CHI": "China Studies",
+    "IR": "International Relations",
 }
