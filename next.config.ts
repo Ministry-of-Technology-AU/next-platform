@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   assetPrefix: process.env.ASSET_PREFIX || undefined,
   // In-memory copy of the Data Cache. Default is 50 MB; L2 only holds a few global keys.
   cacheMaxMemorySize: 10 * 1024 * 1024,
+  async redirects() {
+    return [
+      // when2meet became MeetCat CommonTime. Keeps every shared poll link working.
+      { source: '/platform/when2meet', destination: '/platform/meetcat/common-time', permanent: true },
+      { source: '/platform/when2meet/:uid', destination: '/platform/meetcat/common-time/:uid', permanent: true },
+    ]
+  },
   async headers() {
     return [
       {

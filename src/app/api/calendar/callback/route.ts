@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { exchangeCode, isOurState } from "@/lib/google/oauth";
+import { handleCalendarConnect } from "./connect";
 
+/**
+ * Google's redirect target for calendar OAuth (CALENDAR_CALLBACK_URL). Two flows share it:
+ * - a signed `state` from /api/platform/integrations/google-calendar/connect: store the
+ *   connection (see ./connect.ts);
+ * - no `state`: the semester planner's popup, which posts a one-off access token to its opener.
+ */
 export async function GET(request: NextRequest) {
+  const state = request.nextUrl.searchParams.get("state");
+  if (isOurState(state)) return handleCalendarConnect(request, state);
+
   try {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get('code');
@@ -66,22 +77,11 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // Exchange code for tokens on the server side
-    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
-        client_id: process.env.AUTH_GOOGLE_ID!,
-        client_secret: process.env.AUTH_GOOGLE_SECRET!,
-        redirect_uri: process.env.CALENDAR_CALLBACK_URL!,
-        grant_type: 'authorization_code',
-      }),
-    });
+    // Exchange code for tokens on the server side, with the platform's one OAuth client.
+    const result = await exchangeCode(code);
 
-    if (!tokenResponse.ok) {
-      const errorData = await tokenResponse.json();
-      console.error('Token exchange error:', errorData);
+    if (!result.ok) {
+      platform.error('Token exchange error:', result.error);
 
       const html = `
         <!DOCTYPE html>
@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const tokens = await tokenResponse.json();
+    const { tokens } = result;
 
     // Send access token back to opener
     const html = `
@@ -144,7 +144,7 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error('OAuth callback error:', error);
+    platform.error('OAuth callback error:', error);
     const html = `
       <!DOCTYPE html>
       <html>

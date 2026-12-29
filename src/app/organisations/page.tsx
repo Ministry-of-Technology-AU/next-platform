@@ -43,11 +43,11 @@ const FEATURES = [
     badge: null,
   },
   {
-    title: "When2meet",
+    title: "MeetCat",
     description:
       "Coordinate interview panels and team schedules without back-and-forth. Find overlapping windows with interactive heatmaps.",
     icon: CalendarSearch,
-    href: "/platform/when2meet",
+    href: "/platform/meetcat",
     iconClass: "text-blue dark:text-blue-light",
     gradientFrom: "from-blue-500/8 dark:from-blue-500/15",
     badge: null,

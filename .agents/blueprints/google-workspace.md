@@ -141,14 +141,16 @@ use NextAuth or the wrappers above.
 client ── GET /api/platform/semester-planner?action=oauth-url ──► Google consent screen (popup)
                                                                    scope: calendar.events
 Google ── redirect ──► /api/calendar/callback
-                         └─ exchanges the code for tokens (AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET)
+                         └─ exchanges the code for tokens (AUTH_CLIENT_ID / AUTH_CLIENT_SECRET)
                          └─ postMessage({ accessToken }) to the opener, then closes
 client ── POST /api/platform/semester-planner/calendar (Bearer accessToken) ──► Google Calendar REST
 ```
 
-- `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` is a **separate** OAuth client from the sign-in one
-  (`AUTH_CLIENT_ID` / `AUTH_CLIENT_SECRET`). `CALENDAR_CALLBACK_URL` must match a redirect URI
-  registered on it.
+- It uses the platform's one OAuth client, the sign-in one (`AUTH_CLIENT_ID` /
+  `AUTH_CLIENT_SECRET`). `CALENDAR_CALLBACK_URL` must match a redirect URI registered on it. The
+  same callback also serves the stored per-user connection (`src/lib/google/`, MeetCat Slots).
+- **One GCP project.** Every Google credential comes from the sign-in client's project unless a
+  key below says otherwise. Don't create new OAuth clients; add redirect URIs or scopes to that one.
 - Only the access token is kept, in the browser, for about an hour. The refresh token is thrown
   away, so nothing about the student's Google account is stored.
 - Events carry a `TIMETABLE_SYNC_<academic year>` marker so a re-sync finds and replaces its own
@@ -171,13 +173,15 @@ Referenced by name only. Never open `.env`.
 
 | Key | Used for |
 |---|---|
-| `DRIVE_CLIENT_ID`, `DRIVE_CLIENT_SECRET` | OAuth client for Drive **and** shared calendars |
+| `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET` | The platform's one OAuth client: sign-in, per-user calendar connections, semester planner |
+| `DRIVE_CLIENT_ID`, `DRIVE_CLIENT_SECRET` | OAuth client for Drive **and** shared calendars. Still a separate client in another project (to be moved) |
 | `DRIVE_REFRESH_TOKEN` | Drive |
 | `GOOGLE_DRIVE_FOLDER_ID` | Upload folder |
 | `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI` | Shared calendars |
 | `GOOGLE_CALENDAR_ID` | Campus events calendar |
 | `INDUCTIONS_CALENDAR_ID` | Induction deadlines calendar |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `CALENDAR_CALLBACK_URL` | Semester planner's per-student OAuth |
+| `CALENDAR_CALLBACK_URL` | Redirect URI for per-student calendar OAuth (semester planner, stored connections) |
+| `GOOGLE_TOKEN_ENCRYPTION_KEY` | Encrypts stored per-user refresh tokens |
 | `TECHMAIL_ID`, `TECHMAIL_PWD` | `sendMail` |
 | `SGMAIL_ID`, `SGMAIL_PWD` | `sendMailSG` |
 | `MAIL_SERVICE` | nodemailer service name |

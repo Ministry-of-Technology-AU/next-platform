@@ -86,9 +86,25 @@ export default auth(async function middleware(req) {
   if (!req.auth?.user) {
     platform.log('❌ User not authenticated, redirecting to signin from:', pathname)
 
-    // Create a login page URL with return URL as parameter
     const loginUrl = new URL('/login', req.url)
-    loginUrl.searchParams.set('callbackUrl', pathname)
+    const callback = new URL(loginUrl.origin)
+    callback.pathname = pathname
+    if (req.method === 'GET' && pathname !== '/api' && !pathname.startsWith('/api/')) {
+      // Restore page state without replaying invitation actions or forwarding auth data.
+      const excluded = new Set([
+        '_rsc', 'callbackurl', 'token', 'access_token', 'refresh_token', 'id_token',
+        'password', 'code', 'accept_from', 'reject_from',
+      ])
+      for (const [key, value] of req.nextUrl.searchParams) {
+        const name = key.toLowerCase()
+        if (!excluded.has(name) && !name.startsWith('__next')) {
+          callback.searchParams.append(key, value)
+        }
+      }
+    }
+
+    const isLocal = !callback.pathname.startsWith('//')
+    loginUrl.searchParams.set('callbackUrl', isLocal ? callback.pathname + callback.search : '/platform')
     return NextResponse.redirect(loginUrl)
   }
 

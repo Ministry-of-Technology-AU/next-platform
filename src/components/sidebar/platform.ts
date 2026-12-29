@@ -18,6 +18,7 @@ import {
   ShoppingBag,
   Trophy,
   Library,
+  Files,
   MapPinned,
   UserCog,
 } from "lucide-react";
@@ -124,6 +125,7 @@ export const platformSidebar: SidebarInterface = {
         { title: "Semester Planner", icon: CalendarSync, href: "/semester-planner" },
         { title: "CGPA Planner", icon: Award, href: "/cgpa-planner" },
         { title: "Trajectory Planner", icon: Route, href: "/trajectory-planner" },
+        { title: "Ashoka Wiki", icon: Files, href: "/ashoka-wiki" },
       ],
     },
     {
@@ -137,7 +139,7 @@ export const platformSidebar: SidebarInterface = {
           href: "/organisations-catalog",
         },
         { title: "Inductions", icon: FileUser, href: "/inductions" },
-        { title: "When2meet", icon: CalendarSearch, href: "/when2meet" },
+        { title: "MeetCat", icon: CalendarSearch, href: "/meetcat" },
       ],
     },
     {
