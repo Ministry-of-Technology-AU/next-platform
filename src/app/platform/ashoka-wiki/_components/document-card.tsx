@@ -14,13 +14,15 @@ interface DocumentCardProps {
   list: boolean;
   onOpen: (document: WikiSummary) => void;
   onToggleFavourite: (document: WikiSummary) => void;
+  isFirst?: boolean;
 }
 
-export function DocumentCard({ document, favourited, list, onOpen, onToggleFavourite }: DocumentCardProps) {
+export function DocumentCard({ document, favourited, list, onOpen, onToggleFavourite, isFirst }: DocumentCardProps) {
   const Icon = document.kind === 'pdf' || document.kind === 'embed' ? FileText : document.kind === 'link' ? Link2 : NotebookText;
 
   return (
     <article
+      data-tour-target={isFirst ? 'ashoka-wiki-document-card' : undefined}
       className={cn(
         'relative grid grid-cols-[auto_minmax(0,1fr)_auto] min-w-0 items-center gap-x-2 gap-y-2 bg-card transition-colors',
         list
@@ -51,6 +53,7 @@ export function DocumentCard({ document, favourited, list, onOpen, onToggleFavou
         title={document.title}
         favourited={favourited}
         onToggle={() => onToggleFavourite(document)}
+        tourTarget={isFirst ? 'ashoka-wiki-favourite' : undefined}
         className={cn('relative z-10 col-start-3 row-start-1', list && 'row-span-2')}
       />
       <div className={cn(

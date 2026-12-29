@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
 import { requireAuth } from '@/lib/auth';
-import { Files } from 'lucide-react';
+import { MessageCircleQuestionMark } from 'lucide-react';
 import DeveloperCredits from '@/components/developer-credits';
-import { TourStep } from '@/components/guided-tour';
+import { NewToolBanner } from '@/components/new-tool-banner';
 import PageTitle from '@/components/page-title';
+import { TourManager } from './_components/tour-manager';
 import { getInitialWikiData } from './_server/data';
 import { PlatformResourcesClient } from './client';
 
@@ -14,24 +15,26 @@ export default async function PlatformResourcesPage() {
   const data = await getInitialWikiData().catch(() => null);
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] px-3 sm:px-6 lg:px-8">
-      <TourStep
-        id="page-title"
-        title="Ashoka Wiki"
-        content="Handbooks, requirement sheets and study material in one place. Favourite a document and it opens first next time."
-        order={0}
-      >
+    <>
+      <NewToolBanner
+        title="Ashoka Wiki is new. Tell us what resources to add or if something looks wrong."
+        feedbackPageName="Ashoka Wiki"
+        className="mt-[-24px] mb-6"
+      />
+      <TourManager />
+
+      <div className="mx-auto w-full max-w-[90rem] px-3 sm:px-6 lg:px-8">
         <PageTitle
-          icon={Files}
+          icon={MessageCircleQuestionMark}
           text="Ashoka Wiki"
           subheading="Handbooks, requirement sheets and study material from across Ashoka, in one place. Favourite what you need and it opens first."
           className="mb-6"
         />
-      </TourStep>
 
-      <PlatformResourcesClient initialData={data} />
+        <PlatformResourcesClient initialData={data} />
 
-      <DeveloperCredits developers={[{ name: 'Shashwat Bhajanka' }, { name: 'Soham Tulsyan', profileUrl: 'https://www.linkedin.com/in/soham-tulsyan-0902482a7/' }]} />
-    </div>
+        <DeveloperCredits developers={[{ name: 'Shashwat Bhajanka' }, { name: 'Soham Tulsyan', profileUrl: 'https://sohamtulsyan.me' }, { name: 'Aditya Kanodia' }]} />
+      </div>
+    </>
   );
 }

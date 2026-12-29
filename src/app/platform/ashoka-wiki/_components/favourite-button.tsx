@@ -10,14 +10,16 @@ interface FavouriteButtonProps {
   favourited: boolean;
   onToggle: () => void;
   className?: string;
+  tourTarget?: string;
 }
 
-export function FavouriteButton({ title, favourited, onToggle, className }: FavouriteButtonProps) {
+export function FavouriteButton({ title, favourited, onToggle, className, tourTarget }: FavouriteButtonProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
+          data-tour-target={tourTarget}
           onClick={(event) => {
             event.stopPropagation();
             void haptic.tap();

@@ -1,30 +1,19 @@
 {
-    "version": "1.0.12",
-    "lastUpdated": "2026-11-02",
+    "version": "1.0.13",
+    "lastUpdated": "2026-12-29",
     "updates": [
         {
-            "id": "cgpa-refreshed",
-            "title": "CGPA Planner - a fresh look, and brand new features!",
-            "description": "We've given the CGPA planner a much-needed facelift, and added a bunch of new features to make tracking your grades and credits even easier. Disclaimer though - In case of any calculation discrepancies, please let us know ASAP!",
-            "link": "/platform/cgpa-planner"
+            "id": "ashoka-wiki-launch",
+            "title": "New Feature: Ashoka Wiki",
+            "description": "Find handbooks, requirement sheets and study material in one place. Browse folders, search by name or tag, and favourite documents so they open first.",
+            "type": "new",
+            "link": "/platform/ashoka-wiki"
         },
         {
-            "id": "trajectory-refreshed",
-            "title": "Trajectory Planner gets an upgrade too!",
-            "description": "We also fixed the CGPA Planner's brother - the Trajectory Planner. We hope you like this new look better, along with the brand new Scratchpad feature. Once again, in case of any calculation discrepancies, please let us know ASAP!",
-            "link": "/platform/trajectory-planner"
-        },
-        {
-            "id": "sg-rti",
-            "title": "New Feature: Right to Information",
-            "description": "Powered by the SG - this feature is meant for you to exercise your right to information. Got questions? Ask away!",
-            "link": "/platform/sg-rti"
-        },
-        {
-            "id": "coming-soon",
-            "title": "What else is cooking?",
-            "description": "You might see a lot of 'Soon's on the sidebar - we're refreshing a lot of old and loved tools to get better versions of them to you, and also introducing brand new tools that you're going to love! Stay tuned!",
-            "link": "/platform"
+            "id": "secret-santa",
+            "title": "New Feature: Secret Santa",
+            "description": "Your annual Secret Santa is here. Find out who you're gifting, and get the chance to get gifted by someone amazing!",
+            "link": "/platform/games/secret-santa"
         }
     ]
 }

@@ -9,6 +9,7 @@ import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { CollaborationBanner } from '@/components/collaboration-banner';
+import { TourStep } from '@/components/guided-tour';
 import { collaborators } from './collaborators';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -305,7 +306,67 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
 
   return (
     <div className="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)] md:items-start md:gap-6">
-      <aside className="hidden max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border bg-card p-3 shadow-sm md:sticky md:top-4 md:block">
+      <TourStep
+        id="ashoka-wiki-folders"
+        order={10}
+        title="Browse folders"
+        content="Open Favourites or choose a folder to see its documents."
+        position={mobile ? 'bottom' : 'right'}
+        selector={mobile ? '[data-tour-target="ashoka-wiki-folders-mobile"]' : '[data-tour-target="ashoka-wiki-folders-desktop"]'}
+      />
+      {!selectedId && (
+        <>
+          <TourStep
+            id="ashoka-wiki-search"
+            order={20}
+            title="Search all folders"
+            content="Press Search or type / to find documents by name or tag across every folder."
+            position="bottom"
+            selector='[data-tour-target="ashoka-wiki-search"]'
+          />
+          <TourStep
+            id="ashoka-wiki-filters"
+            order={30}
+            title="Filter by tags"
+            content="Press Filter by tags to narrow the list to documents matching every tag you select."
+            position="bottom"
+            selector='[data-tour-target="ashoka-wiki-filters"]'
+          />
+          <TourStep
+            id="ashoka-wiki-layout"
+            order={40}
+            title="Switch layout"
+            content="Choose grid view or list view to change how documents appear."
+            position="bottom"
+            selector='[data-tour-target="ashoka-wiki-layout"]'
+          />
+        </>
+      )}
+      {!selectedId && shown.length > 0 && (
+        <>
+          <TourStep
+            id="ashoka-wiki-document-card"
+            order={50}
+            title="Open a document"
+            content="Select a document card to open its preview or external link."
+            position="bottom"
+            selector='[data-tour-target="ashoka-wiki-document-card"]'
+          />
+          <TourStep
+            id="ashoka-wiki-favourite"
+            order={60}
+            title="Save your favourites"
+            content="Press the heart button on any card to add it to Favourites so it opens first next time."
+            position="left"
+            selector='[data-tour-target="ashoka-wiki-favourite"]'
+          />
+        </>
+      )}
+
+      <aside
+        data-tour-target="ashoka-wiki-folders-desktop"
+        className="hidden max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border bg-card p-3 shadow-sm md:sticky md:top-4 md:block"
+      >
         <FolderTree folders={folders} view={searching ? '' : view} favouriteCount={favouriteIds.length} onSelect={selectView} />
       </aside>
 
@@ -338,6 +399,7 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
             <ToggleGroup
               type="single"
               aria-label="Document layout"
+              data-tour-target="ashoka-wiki-layout"
               value={list ? 'list' : 'grid'}
               className="shrink-0 rounded-lg border bg-muted/50 p-0.5 text-muted-foreground"
               onValueChange={(value) => {
@@ -377,7 +439,9 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
             <div className="relative mb-4 flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
-                aria-label="Folders" className="size-10 sm:w-auto md:hidden"
+                aria-label="Folders"
+                data-tour-target="ashoka-wiki-folders-mobile"
+                className="size-10 sm:w-auto md:hidden"
                 onClick={() => {
                   void haptic.tap();
                   setFoldersOpen(true);
@@ -407,6 +471,7 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
                 variant="ghost"
                 size="icon"
                 title="Filter by tags"
+                data-tour-target="ashoka-wiki-filters"
                 className="relative size-10 rounded-full text-muted-foreground aria-expanded:bg-muted aria-expanded:text-foreground sm:size-8"
                 aria-label={`Filter by tags, ${tags.length} selected`}
                 aria-expanded={filtersOpen}
@@ -467,6 +532,7 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
                       <Button
                         variant="ghost"
                         size="icon"
+                        data-tour-target="ashoka-wiki-search"
                         className="size-10 rounded-full text-muted-foreground sm:size-8"
                         onClick={() => {
                           void haptic.tap();

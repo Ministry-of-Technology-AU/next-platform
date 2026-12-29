@@ -17,7 +17,7 @@ interface DocumentGridProps {
 export function DocumentGrid({ documents, favouriteIds, list, onOpen, onToggleFavourite }: DocumentGridProps) {
   return (
     <div className={list ? "divide-y overflow-hidden rounded-xl border bg-card" : GRID_CLASS}>
-      {documents.map((document) => (
+      {documents.map((document, index) => (
         <DocumentCard
           key={document.id}
           document={document}
@@ -25,6 +25,7 @@ export function DocumentGrid({ documents, favouriteIds, list, onOpen, onToggleFa
           list={list}
           onOpen={onOpen}
           onToggleFavourite={onToggleFavourite}
+          isFirst={index === 0}
         />
       ))}
     </div>

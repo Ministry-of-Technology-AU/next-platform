@@ -35,7 +35,6 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth();
-  const isAshokaAdmin = session?.user?.role === "ashoka_admin";
   // Sidebar is resolved once here, from the session's role. Layouts persist
   // across client-side navigation, so this does not run again as the user
   // moves between tools — only on a full page load.
@@ -49,13 +48,11 @@ export default async function RootLayout({
           autoStart={false}
         >
           <SidebarProvider defaultOpen={false}>
-            {!isAshokaAdmin && (
-              <NewToolAlert
-                href="/platform/sg-rti"
-                title="SG: Right to Information"
-                hideUntilWhatsNewDismissed
-              />
-            )}
+            <NewToolAlert
+              href="/platform/ashoka-wiki"
+              title="Ashoka Wiki"
+              hideUntilWhatsNewDismissed
+            />
             <WhatsNewModal />
             <RecentPageTracker />
             <div className="flex min-h-screen w-full overflow-x-hidden">
