@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { strapiGet } from "@/lib/apis/strapi";
 import timetableData from "@/data/timetable-planner.json";
+import { getDepartmentFromCourseCode } from "@/data/data";
 
 interface RawCourseData {
   courseCode: string;
@@ -100,31 +101,6 @@ function parseLocation(classDetails: string[]): string {
   }
 
   return locations.length > 0 ? locations.join(', ') : 'TBA';
-}
-
-function getDepartmentFromCourseCode(courseCode: string): string {
-  // Extract department from course code (e.g., "CS-101" -> "Computer Science")
-  const prefix = courseCode.split('-')[0];
-
-  const departmentMap: { [key: string]: string } = {
-    'CS': 'Computer Science',
-    'MATH': 'Mathematics',
-    'PHY': 'Physics',
-    'PHIL': 'Philosophy',
-    'ENG': 'English',
-    'ENT': 'Entrepreneurship',
-    'HIST': 'History',
-    'ECO': 'Economics',
-    'BIO': 'Biology',
-    'CHEM': 'Chemistry',
-    'MAT': 'Mathematics',
-    'POL': 'Political Science',
-    'PSY': 'Psychology',
-    'FC': 'Foundation Course',
-    'YIF': 'Young India Fellowship'
-  };
-
-  return departmentMap[prefix] || 'General Studies';
 }
 
 async function fetchSemesterPlannerData(): Promise<any[]> {

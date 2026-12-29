@@ -21,6 +21,37 @@ import {
 import { COURSE_COLORS } from "./types";
 import { useTour } from "@/components/guided-tour";
 import { TourStep } from "@/components/guided-tour";
+import { DEPARTMENT_CODE_MAP, MAJORS_CATALOG } from "@/data/data";
+
+const BASE_DEPARTMENT_COLORS: Record<string, string> = {
+  "Computer Science": COURSE_COLORS[0],
+  "Mathematics": COURSE_COLORS[1],
+  "Physics": COURSE_COLORS[2],
+  "English": COURSE_COLORS[3],
+  "History": COURSE_COLORS[4],
+  "Economics": COURSE_COLORS[5],
+  "Biology": COURSE_COLORS[6],
+  "Chemistry": COURSE_COLORS[7],
+};
+
+// Build default color mapping from the shared majors and department catalog.
+const DEPARTMENT_COLOR_MAP: Record<string, string> = (() => {
+  const map: Record<string, string> = { ...BASE_DEPARTMENT_COLORS };
+  const allNames = Array.from(
+    new Set([
+      ...MAJORS_CATALOG.map((m) => m.name),
+      ...Object.values(DEPARTMENT_CODE_MAP),
+    ])
+  );
+  let colorIndex = 0;
+  for (const name of allNames) {
+    if (!map[name]) {
+      map[name] = COURSE_COLORS[colorIndex % COURSE_COLORS.length];
+      colorIndex++;
+    }
+  }
+  return map;
+})();
 
 
 interface SemesterPlannerClientProps {
@@ -322,19 +353,6 @@ export function SemesterPlannerClient({ courses, initialDrafts }: SemesterPlanne
     },
     []
   );
-
-  // Default color mapping for departments/majors
-  const DEPARTMENT_COLOR_MAP: Record<string, string> = {
-    "Computer Science": COURSE_COLORS[0],
-    "Mathematics": COURSE_COLORS[1],
-    "Physics": COURSE_COLORS[2],
-    "English": COURSE_COLORS[3],
-    "History": COURSE_COLORS[4],
-    "Economics": COURSE_COLORS[5],
-    "Biology": COURSE_COLORS[6],
-    "Chemistry": COURSE_COLORS[7],
-    // Add more as needed
-  };
 
   const handleAddCourse = useCallback(
     (course: Course) => {

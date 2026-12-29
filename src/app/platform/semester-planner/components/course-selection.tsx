@@ -25,6 +25,7 @@ import { TourStep } from "@/components/guided-tour";
 
 import { formatProfessorName } from "../utils";
 import { platform } from "@/lib/platform-logger";
+import { getDepartmentsFromCourseCode } from "@/data/data";
 
 interface CourseSelectionProps {
   courses: Course[];
@@ -109,10 +110,14 @@ export function CourseSelection({
   };
 
   const departments = useMemo(() => {
-    const depts = Array.from(
-      new Set(courses.map((course) => course.department))
-    );
-    return depts.sort();
+    const depts = new Set<string>();
+    for (const course of courses) {
+      if (course.department) depts.add(course.department);
+      for (const dept of getDepartmentsFromCourseCode(course.code)) {
+        depts.add(dept);
+      }
+    }
+    return Array.from(depts).sort();
   }, [courses]);
 
   // Check if a course code matches a senior FC (exact LS code match only)
@@ -137,8 +142,11 @@ export function CourseSelection({
         course.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         course.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
         formattedProfName.toLowerCase().includes(searchTerm.toLowerCase());
+      const courseDepts = getDepartmentsFromCourseCode(course.code);
       const matchesDepartment =
-        departmentFilter === "all" || course.department === departmentFilter;
+        departmentFilter === "all" ||
+        course.department === departmentFilter ||
+        courseDepts.includes(departmentFilter);
 
       return matchesSearch && matchesDepartment;
     });
