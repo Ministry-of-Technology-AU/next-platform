@@ -24,6 +24,45 @@ function underlinePlugin() {
   return visit;
 }
 
+const BLOCK_TEXT_TAGS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'td', 'th', 'li']);
+const BLOCK_CHILD_TAGS = new Set(['p', 'ul', 'ol', 'blockquote', 'pre', 'hr']);
+const SKIP_TAGS = new Set(['pre', 'code']);
+
+// Match Strapi's classic rich-text preview: turn soft line breaks inside text
+// into <br /> elements, without adding breaks between block nodes or inside code.
+function lineBreaksPlugin() {
+  function visit(parent: Root | Element, convert: boolean) {
+    if (parent.type === 'element' && SKIP_TAGS.has(parent.tagName)) return;
+    for (let i = 0; i < parent.children.length; i++) {
+      const child = parent.children[i];
+      if (child.type === 'element') {
+        visit(child, convert || BLOCK_TEXT_TAGS.has(child.tagName));
+        continue;
+      }
+      if (!convert || child.type !== 'text' || !child.value.includes('\n')) continue;
+
+      const prevSibling = parent.children[i - 1];
+      const nextSibling = parent.children[i + 1];
+      const afterBlock = prevSibling?.type === 'element' && BLOCK_CHILD_TAGS.has(prevSibling.tagName);
+      const beforeBlock = nextSibling?.type === 'element' && BLOCK_CHILD_TAGS.has(nextSibling.tagName);
+      if ((afterBlock || beforeBlock) && child.value.trim() === '') continue;
+
+      const trimmed = beforeBlock ? child.value.replace(/\n$/, '') : child.value;
+      const parts = trimmed.split('\n');
+      const replacement: Element['children'] = [];
+      parts.forEach((part, idx) => {
+        if (part) replacement.push({ type: 'text', value: part });
+        if (idx < parts.length - 1) {
+          replacement.push({ type: 'element', tagName: 'br', properties: {}, children: [] });
+        }
+      });
+      parent.children.splice(i, 1, ...replacement);
+      i += replacement.length - 1;
+    }
+  }
+  return (tree: Root) => visit(tree, false);
+}
+
 const COMPONENTS: Components = {
   h1: ({ children }) => <h1 className="mb-4 mt-8 text-2xl font-bold first:mt-0">{children}</h1>,
   h2: ({ children }) => <h2 className="mb-3 mt-8 text-xl font-bold first:mt-0">{children}</h2>,
@@ -56,8 +95,8 @@ const COMPONENTS: Components = {
 /** Renders a Strapi classic rich text (markdown) document in the viewer. */
 export function RichTextViewer({ markdown }: { markdown: string }) {
   return (
-    <div className="[&_:is(h1,h2,h3,h4,h5,h6)]:text-left! mx-auto max-w-3xl px-5 py-6 text-sm sm:px-8 sm:py-8 sm:text-base">
-      <ReactMarkdown components={COMPONENTS} rehypePlugins={[underlinePlugin]}>{markdown}</ReactMarkdown>
+    <div className="[&_:is(h1,h2,h3,h4,h5,h6)]:text-left! max-w-3xl px-5 py-5 text-sm sm:px-6 sm:py-6 sm:text-base">
+      <ReactMarkdown components={COMPONENTS} rehypePlugins={[underlinePlugin, lineBreaksPlugin]}>{markdown}</ReactMarkdown>
     </div>
   );
 }

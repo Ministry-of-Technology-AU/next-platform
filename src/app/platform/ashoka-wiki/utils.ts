@@ -40,3 +40,104 @@ export function matchesResource(title: string, tags: string[], words: string[], 
   const text = [title, ...tags].join(' ').toLowerCase();
   return words.every((word) => text.includes(word));
 }
+
+const GOOGLE_ID = /^[a-zA-Z0-9_-]+$/;
+
+/**
+ * Converts standard Google Docs, Sheets, Slides, Forms, and Drive file links
+ * into iframe-embeddable URLs. Returns null when the URL should fall back to
+ * PDF or external link handling.
+ */
+export function toGoogleEmbedUrl(rawLink: string): string | null {
+  const url = URL.parse(rawLink.trim());
+  if (!url || url.protocol !== 'https:') return null;
+
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname;
+  const resourceKey = url.searchParams.get('resourcekey');
+  const applyResourceKey = (target: URL) => {
+    if (resourceKey) target.searchParams.set('resourcekey', resourceKey);
+    return target.toString();
+  };
+
+  if (host === 'docs.google.com') {
+    const pubMatch = path.match(/^\/(document|spreadsheets|presentation)(?:\/u\/\d+)?\/d\/e\/([a-zA-Z0-9_-]+)(?:\/([^/?#]*))?/);
+    if (pubMatch) {
+      const [, type, pubId, action] = pubMatch;
+      if (type === 'document') {
+        const out = new URL(`https://docs.google.com/document/d/e/${pubId}/pub`);
+        out.searchParams.set('embedded', 'true');
+        return applyResourceKey(out);
+      }
+      if (type === 'spreadsheets') {
+        const out = new URL(`https://docs.google.com/spreadsheets/d/e/${pubId}/pubhtml`);
+        const gid = url.searchParams.get('gid');
+        if (gid) out.searchParams.set('gid', gid);
+        out.searchParams.set('widget', 'true');
+        out.searchParams.set('headers', 'false');
+        return applyResourceKey(out);
+      }
+      if (type === 'presentation') {
+        const out = new URL(`https://docs.google.com/presentation/d/e/${pubId}/embed`);
+        if (action === 'embed' && url.search) out.search = url.search;
+        return applyResourceKey(out);
+      }
+    }
+
+    const docMatch = path.match(/^\/(document|spreadsheets|presentation)(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/);
+    if (docMatch) {
+      const [, type, docId] = docMatch;
+      if (type === 'document') {
+        const out = new URL(`https://docs.google.com/document/d/${docId}/preview`);
+        const tab = url.searchParams.get('tab');
+        if (tab) out.searchParams.set('tab', tab);
+        return applyResourceKey(out);
+      }
+      if (type === 'spreadsheets') {
+        const out = new URL(`https://docs.google.com/spreadsheets/d/${docId}/preview`);
+        const gid = url.searchParams.get('gid') ?? new URLSearchParams(url.hash.replace(/^#/, '')).get('gid');
+        if (gid && /^\d+$/.test(gid)) out.hash = `gid=${gid}`;
+        return applyResourceKey(out);
+      }
+      if (type === 'presentation') {
+        const out = new URL(`https://docs.google.com/presentation/d/${docId}/embed`);
+        const slide = new URLSearchParams(url.hash.replace(/^#/, '')).get('slide');
+        if (slide) out.hash = `slide=${slide}`;
+        return applyResourceKey(out);
+      }
+    }
+
+    const formPubMatch = path.match(/^\/forms(?:\/u\/\d+)?\/d\/e\/([a-zA-Z0-9_-]+)(?:\/|$)/);
+    if (formPubMatch) {
+      const out = new URL(`https://docs.google.com/forms/d/e/${formPubMatch[1]}/viewform`);
+      out.searchParams.set('embedded', 'true');
+      return applyResourceKey(out);
+    }
+    const formMatch = path.match(/^\/forms(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)\/viewform(?:\/|$)/);
+    if (formMatch) {
+      const out = new URL(`https://docs.google.com/forms/d/${formMatch[1]}/viewform`);
+      out.searchParams.set('embedded', 'true');
+      return applyResourceKey(out);
+    }
+
+    return null;
+  }
+
+  if (host === 'drive.google.com') {
+    const fileMatch = path.match(/^\/file(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/);
+    if (fileMatch) {
+      const out = new URL(`https://drive.google.com/file/d/${fileMatch[1]}/preview`);
+      return applyResourceKey(out);
+    }
+    if (path === '/open' || path === '/uc') {
+      const fileId = url.searchParams.get('id');
+      if (fileId && GOOGLE_ID.test(fileId)) {
+        const out = new URL(`https://drive.google.com/file/d/${fileId}/preview`);
+        return applyResourceKey(out);
+      }
+    }
+    return null;
+  }
+
+  return null;
+}

@@ -19,8 +19,14 @@ interface PreviewPaneProps {
 
 /** Full-width viewer. It takes the place of the card grid until it is closed. */
 export function PreviewPane({ document, favourited, onToggleFavourite, onClose }: PreviewPaneProps) {
+  const fixedFrame = document.body.kind === 'pdf' || document.body.kind === 'embed';
+  const heightClass = fixedFrame
+    ? document.markdown
+      ? 'min-h-[40rem]'
+      : 'h-[calc(100vh-9rem)] min-h-[32rem]'
+    : '';
   return (
-    <div className={`flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-lg ${document.body.kind === 'link' ? '' : 'h-[calc(100vh-9rem)] min-h-[32rem]'}`}>
+    <div className={`flex flex-col gap-4 rounded-xl border bg-card p-4 shadow-lg ${heightClass}`}>
       <div className="flex items-center flex-wrap gap-2">
         <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <h2 className="text-left! break-words text-base! font-semibold! leading-snug! sm:text-lg!">{document.title}</h2>
@@ -39,10 +45,15 @@ export function PreviewPane({ document, favourited, onToggleFavourite, onClose }
 
         <FavouriteButton title={document.title} favourited={favourited} onToggle={onToggleFavourite} />
 
-        {document.body.kind === 'pdf' && (
+        {(document.body.kind === 'pdf' || document.body.kind === 'embed') && (
           <Button asChild variant="outline" className="h-11 sm:h-9" onClick={() => void haptic.press()}>
-            <a href={document.body.url} target="_blank" rel="noopener noreferrer" aria-label="Open PDF in a new tab">
-              <ExternalLink /> <span className="hidden sm:inline">Open PDF</span>
+            <a
+              href={document.body.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={document.body.kind === 'pdf' ? 'Open PDF in a new tab' : 'Open original resource in a new tab'}
+            >
+              <ExternalLink /> <span className="hidden sm:inline">{document.body.kind === 'pdf' ? 'Open PDF' : 'Open original'}</span>
             </a>
           </Button>
         )}
@@ -73,9 +84,25 @@ export function PreviewPane({ document, favourited, onToggleFavourite, onClose }
         This resource was submitted by <span className="font-medium text-foreground">{document.submittedBy}</span>.
       </p>
 
+      {document.markdown && (
+        <div className={`overflow-y-auto rounded-xl border bg-card ${fixedFrame ? 'max-h-[40vh] shrink-0' : 'max-h-[calc(100vh-14rem)]'}`}>
+          <RichTextViewer markdown={document.markdown} />
+        </div>
+      )}
+
       {document.body.kind === 'link' ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-4">
-          <span className="break-all text-sm">{new URL(document.body.url).host}</span>
+          <div className="min-w-0 space-y-1">
+            {document.body.previewUnavailable && (
+              <>
+                <p className="text-sm font-medium text-foreground">Can&apos;t preview this doc</p>
+                <p className="text-xs text-muted-foreground">
+                  It may require signing in to your Ashoka Google account or disallow embedding.
+                </p>
+              </>
+            )}
+            <span className="block break-all text-sm text-muted-foreground">{new URL(document.body.url).host}</span>
+          </div>
           <Button asChild onClick={() => void haptic.press()}>
             <a href={document.body.url} target="_blank" rel="noopener noreferrer">
               Open resource <ExternalLink />
@@ -83,13 +110,16 @@ export function PreviewPane({ document, favourited, onToggleFavourite, onClose }
           </Button>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-hidden rounded-xl border bg-muted">
+        <div className={`overflow-hidden rounded-xl border bg-muted ${fixedFrame ? (document.markdown ? 'h-[calc(100vh-16rem)] min-h-[28rem]' : 'min-h-0 flex-1') : 'max-h-[calc(100vh-14rem)] overflow-y-auto bg-card'}`}>
           {document.body.kind === 'content' ? (
-            <div className="size-full overflow-y-auto bg-card">
-              <RichTextViewer markdown={document.body.markdown} />
-            </div>
+            <RichTextViewer markdown={document.body.markdown} />
           ) : (
-            <iframe src={document.body.url} title={`Preview of ${document.title}`} className="size-full" />
+            <iframe
+              src={document.body.kind === 'embed' ? document.body.embedUrl : document.body.url}
+              title={`Preview of ${document.title}`}
+              className="size-full"
+              allow="fullscreen"
+            />
           )}
         </div>
       )}

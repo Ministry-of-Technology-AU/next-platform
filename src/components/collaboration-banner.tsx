@@ -46,7 +46,51 @@ export interface CollaborationColors {
   border?: string;
 }
 
-export type CollaborationTone = "neutral" | "crimson" | "gold";
+export type CollaborationPresetTone =
+  | "neutral"
+  | "crimson"
+  | "gold"
+  | "primary"
+  | "primary-light"
+  | "primary-dark"
+  | "secondary"
+  | "green"
+  | "green-light"
+  | "green-dark"
+  | "blue"
+  | "blue-light"
+  | "blue-dark"
+  | "gray"
+  | "destructive"
+  | "chart-1"
+  | "chart-2"
+  | "chart-3"
+  | "chart-4"
+  | "chart-5";
+
+/** A named preset from `COLLABORATION_TONES` or any hex colour (e.g. `"#0267c1"`). */
+export type CollaborationTone = CollaborationPresetTone | (string & {});
+
+type ToneDefinition = { colors: CollaborationColors; darkColors: CollaborationColors };
+
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+function buildToneFromColor(color: string, darkAccent?: string): ToneDefinition {
+  return {
+    colors: {
+      background: `color-mix(in oklab, ${color} 10%, transparent)`,
+      foreground: "var(--color-foreground)",
+      accent: `color-mix(in oklab, ${color} 85%, black)`,
+      border: `color-mix(in oklab, ${color} 30%, transparent)`,
+    },
+    darkColors: {
+      background: `color-mix(in oklab, ${color} 18%, transparent)`,
+      foreground: "var(--color-foreground)",
+      accent: darkAccent ?? `color-mix(in oklab, ${color} 75%, white)`,
+      border: `color-mix(in oklab, ${color} 40%, transparent)`,
+    },
+  };
+}
 
 /** Builds every tool on the platform. Leads the logo stack on every collaboration. */
 export const TECHMIN: CollaborationPartner = {
@@ -56,8 +100,8 @@ export const TECHMIN: CollaborationPartner = {
   fallbackLogo: "https://lh3.googleusercontent.com/a/ACg8ocKscJAAfVb0QJ-W3fOcz7opWFaw8MplMEbiwQw2CuhVU9vV8Gbf=s96-c",
 };
 
-/** Presets built from the platform's tokens. Each pairs light and dark values. */
-export const COLLABORATION_TONES: Record<CollaborationTone, { colors: CollaborationColors; darkColors: CollaborationColors }> = {
+/** Presets built from the platform's tokens in `globals.css`. Each pairs light and dark values. */
+export const COLLABORATION_TONES: Record<CollaborationPresetTone, ToneDefinition> = {
   neutral: {
     colors: {
       background: "color-mix(in oklab, var(--foreground) 4%, transparent)",
@@ -93,7 +137,47 @@ export const COLLABORATION_TONES: Record<CollaborationTone, { colors: Collaborat
       border: "color-mix(in oklab, var(--color-secondary-dark) 35%, transparent)",
     },
   },
+  primary: buildToneFromColor("var(--color-primary)", "var(--color-primary-extralight)"),
+  "primary-light": buildToneFromColor("var(--color-primary-light)", "var(--color-primary-extralight)"),
+  "primary-dark": buildToneFromColor("var(--color-primary-dark)", "var(--color-primary-extralight)"),
+  secondary: buildToneFromColor("var(--color-secondary-dark)", "var(--color-secondary)"),
+  green: buildToneFromColor("var(--color-green)", "var(--color-green-light)"),
+  "green-light": buildToneFromColor("var(--color-green-light)", "var(--color-green-extralight)"),
+  "green-dark": buildToneFromColor("var(--color-green-dark)", "var(--color-green-light)"),
+  blue: buildToneFromColor("var(--color-blue)", "var(--color-blue-light)"),
+  "blue-light": buildToneFromColor("var(--color-blue-light)", "var(--color-blue-extralight)"),
+  "blue-dark": buildToneFromColor("var(--color-blue-dark)", "var(--color-blue-light)"),
+  gray: buildToneFromColor("var(--color-gray)", "var(--color-gray-light)"),
+  destructive: {
+    colors: {
+      background: "color-mix(in oklab, var(--destructive) 10%, transparent)",
+      foreground: "var(--color-foreground)",
+      accent: "var(--destructive-text)",
+      border: "color-mix(in oklab, var(--destructive) 30%, transparent)",
+    },
+    darkColors: {
+      background: "color-mix(in oklab, var(--destructive) 20%, transparent)",
+      foreground: "var(--color-foreground)",
+      accent: "var(--destructive-text)",
+      border: "color-mix(in oklab, var(--destructive) 42%, transparent)",
+    },
+  },
+  "chart-1": buildToneFromColor("var(--chart-1)"),
+  "chart-2": buildToneFromColor("var(--chart-2)"),
+  "chart-3": buildToneFromColor("var(--chart-3)"),
+  "chart-4": buildToneFromColor("var(--chart-4)"),
+  "chart-5": buildToneFromColor("var(--chart-5)"),
 };
+
+function resolveTone(tone: CollaborationTone): ToneDefinition {
+  if (Object.hasOwn(COLLABORATION_TONES, tone)) {
+    return COLLABORATION_TONES[tone as CollaborationPresetTone];
+  }
+  if (HEX_COLOR.test(tone)) {
+    return buildToneFromColor(tone);
+  }
+  return COLLABORATION_TONES.neutral;
+}
 
 export interface CollaborationBannerProps {
   /** The collaborators. Don't include the host; the words name only these. */
@@ -129,7 +213,7 @@ function initials(name: string): string {
 
 /** Writes the colour values into CSS variables the classes below read. */
 function colourVariables(tone: CollaborationTone, colors?: CollaborationColors, darkColors?: CollaborationColors): CSSProperties {
-  const preset = COLLABORATION_TONES[tone];
+  const preset = resolveTone(tone);
   const light = { ...preset.colors, ...colors };
   // A colour overridden in `colors` is used in dark mode too, unless `darkColors` says otherwise;
   // everything not overridden keeps the tone's dark value.

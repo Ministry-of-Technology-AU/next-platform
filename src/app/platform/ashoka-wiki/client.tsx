@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { loadListing, loadPreview, loadTags } from './_server/actions';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, LayoutGrid, List, SlidersHorizontal, FolderOpen, Folders, Search, SearchX, X } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, List, Share2, SlidersHorizontal, FolderOpen, Folders, Search, SearchX, X } from 'lucide-react';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -17,6 +17,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { haptic } from '@/lib/haptics';
+import { sharePageLink } from '@/lib/share-page-link';
 import { DocumentGrid, DocumentGridSkeleton } from './_components/document-grid';
 import { EmptyState } from './_components/empty-state';
 import { FolderTree } from './_components/folder-tree';
@@ -38,8 +39,25 @@ function selectDocument(id: string | null) {
   }
 }
 
+function setCategoryParam(id: string | null) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('doc');
+  if (id) {
+    url.searchParams.set('category', id);
+  } else {
+    url.searchParams.delete('category');
+  }
+  if (url.toString() !== window.location.href) {
+    window.history.pushState(null, '', url);
+  }
+}
+
 export function PlatformResourcesClient({ initialData }: { initialData: WikiData | null }) {
   const { folders = [], samples } = initialData ?? {};
+  const searchParams = useSearchParams();
+  const selectedId = searchParams.get('doc');
+  const categoryParam = searchParams.get('category');
+  const initialCategory = categoryParam && folders.some((f) => f.id === categoryParam) ? categoryParam : null;
   const [availableTags, setAvailableTags] = useState<string[] | null | undefined>(() =>
     samples && Array.from(new Set(samples.flatMap((d) => d.tags))).sort(),
   );
@@ -48,8 +66,7 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
   const [result, setResult] = useState<WikiPage | null>();
   const [preview, setPreview] = useState<WikiDocument | null>();
   const [retry, setRetry] = useState(0);
-  const [view, setView] = useState<string>(samples ? ALL_FILES : FAVOURITES_VIEW);
-  const selectedId = useSearchParams().get('doc');
+  const [view, setView] = useState<string>(initialCategory ?? (samples ? ALL_FILES : FAVOURITES_VIEW));
   const mobile = useIsMobile();
   const [layoutOverride, setList] = useState<boolean | null>(null);
   const list = layoutOverride ?? mobile;
@@ -66,10 +83,28 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
 
   useEffect(() => {
     const saved = samples ? [] : loadFavourites();
+    const urlCategory = new URL(window.location.href).searchParams.get('category');
+    const hasValidCategory = !!urlCategory && folders.some((f) => f.id === urlCategory);
     setFavouriteIds(saved);
-    if (!saved.length) setView(ALL_FILES);
+    if (!saved.length && !hasValidCategory) setView(ALL_FILES);
     setHydrated(true);
+  // Only run on mount / sample mode change so folder navigation doesn't re-read localStorage.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [samples]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const id = new URL(window.location.href).searchParams.get('category');
+      if (id && folders.some((f) => f.id === id)) {
+        setView(id);
+      } else {
+        setView(ALL_FILES);
+      }
+      setPage(1);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [folders]);
 
   useEffect(() => {
     if (hydrated && !samples) saveFavourites(favouriteIds);
@@ -162,10 +197,11 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
   };
 
   const selectView = (next: string) => {
+    const isFolder = next !== ALL_FILES && next !== FAVOURITES_VIEW && folders.some((f) => f.id === next);
     setView(next);
     setTags([]);
     setFiltersOpen(false);
-    selectDocument(null);
+    setCategoryParam(isFolder ? next : null);
     setFoldersOpen(false);
     closeSearch();
   };
@@ -286,6 +322,18 @@ export function PlatformResourcesClient({ initialData }: { initialData: WikiData
       <section ref={listRef} className="min-w-0 scroll-mt-16">
         <div className="mb-2 flex items-center justify-between gap-3 border-b pb-3">
           {breadcrumbs}
+          {!selectedId && folder && (
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-10 shrink-0 rounded-full bg-background sm:size-8"
+              aria-label={`Share ${folder.name} category`}
+              title={`Share ${folder.name}`}
+              onClick={() => void sharePageLink(folder.name, { category: folder.id }, 'Category link copied')}
+            >
+              <Share2 className="size-4" />
+            </Button>
+          )}
           {!selectedId && (
             <ToggleGroup
               type="single"

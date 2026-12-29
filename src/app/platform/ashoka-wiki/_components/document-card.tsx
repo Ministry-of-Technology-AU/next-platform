@@ -17,7 +17,7 @@ interface DocumentCardProps {
 }
 
 export function DocumentCard({ document, favourited, list, onOpen, onToggleFavourite }: DocumentCardProps) {
-  const Icon = document.kind === 'pdf' ? FileText : document.kind === 'link' ? Link2 : NotebookText;
+  const Icon = document.kind === 'pdf' || document.kind === 'embed' ? FileText : document.kind === 'link' ? Link2 : NotebookText;
 
   return (
     <article

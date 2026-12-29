@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { strapiGet } from '@/lib/apis/strapi';
 import { sharedCache } from '@/lib/cache/shared';
 import { CACHE_TAGS } from '@/lib/cache/tags';
-import { matchesResource } from '../utils';
+import { matchesResource, toGoogleEmbedUrl } from '../utils';
 import { collaborators } from '../collaborators';
-import { PAGE_SIZE, type WikiData, type WikiDocument, type WikiPage, type WikiSummary } from '../types';
+import { PAGE_SIZE, type WikiData, type WikiDocument, type WikiDocumentBody, type WikiPage, type WikiSummary } from '../types';
 
 const cache = { tags: [CACHE_TAGS.ashokaWiki], revalidate: 86400 } as const;
 const id = z.number().int().positive().transform(String);
@@ -76,33 +76,87 @@ export async function getInitialWikiData(): Promise<WikiData> {
 const fields = ['name', 'submittedBy', 'updatedAt', 'link'];
 const populate = { category: { fields: ['name'] }, tags: { fields: ['name'] } };
 
-function linkKind(link: string) {
+function linkBody(link: string): Extract<WikiDocumentBody, { url: string }> {
   const url = URL.parse(link);
-  return url?.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf') ? 'pdf' : 'link';
+  if (url?.protocol === 'https:' && url.pathname.toLowerCase().endsWith('.pdf')) {
+    return { kind: 'pdf', url: link };
+  }
+  const embedUrl = toGoogleEmbedUrl(link);
+  if (embedUrl) {
+    return { kind: 'embed', url: link, embedUrl };
+  }
+  return { kind: 'link', url: link };
 }
 
 function summary(row: z.output<typeof resource>): WikiSummary {
   const a = row.attributes;
+  const link = a.link?.trim();
   return {
     id: row.id, title: a.name, submittedBy: a.submittedBy, updatedAt: a.updatedAt,
-    kind: a.link?.trim() ? linkKind(a.link) : 'content', folderId: a.category.data?.id ?? '',
+    kind: link ? linkBody(link).kind : 'content', folderId: a.category.data?.id ?? '',
     tags: a.tags,
   };
 }
 
-export const getPreview = sharedCache(async (documentId: string): Promise<WikiDocument> => {
+const fetchPreview = sharedCache(async (documentId: string): Promise<WikiDocument> => {
   const result = await read('/platform-resources', {
     fields: [...fields, 'content'], populate, filters: { id: { $eq: documentId } }, pagination: { pageSize: 1 },
   });
   const row = resource.parse(result.data[0]);
   const link = row.attributes.link?.trim();
   const markdown = row.attributes.content?.trim();
-  if (link && !markdown && z.url({ protocol: /^https?$/ }).safeParse(link).success) {
-    return { ...summary(row), body: { kind: linkKind(link), url: link } };
+  if (link) {
+    if (!z.url({ protocol: /^https?$/ }).safeParse(link).success) {
+      throw new Error('Invalid wiki resource link');
+    }
+    return {
+      ...summary(row),
+      body: linkBody(link),
+      ...(markdown ? { markdown } : {}),
+    };
   }
-  if (!link && markdown) return { ...summary(row), body: { kind: 'content', markdown } };
-  throw new Error('Expected a single valid wiki resource body');
-}, ['wiki-preview-v2'], cache);
+  if (markdown) return { ...summary(row), body: { kind: 'content', markdown } };
+  throw new Error('Expected at least one valid wiki resource body (link or content)');
+}, ['wiki-preview-v4'], cache);
+
+// Probe embed URLs server-side (browsers don't fire iframe onError on cross-origin
+// login redirects or X-Frame-Options blocks). Short TTL lets permission fixes take effect.
+const canEmbedUrl = sharedCache(async (embedUrl: string): Promise<boolean> => {
+  try {
+    const res = await fetch(embedUrl, {
+      method: 'HEAD',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(3000),
+    });
+
+    if (res.status === 401 || res.status === 403 || res.status === 404) {
+      return false;
+    }
+
+    if (res.status >= 300 && res.status < 400) {
+      const location = res.headers.get('location') ?? '';
+      if (location.includes('accounts.google.com')) {
+        return false;
+      }
+    }
+
+    const xfo = res.headers.get('x-frame-options')?.trim().toLowerCase() ?? '';
+    if (xfo === 'deny' || xfo === 'sameorigin') {
+      return false;
+    }
+
+    return true;
+  } catch {
+    return true;
+  }
+}, ['wiki-embed-check'], { ...cache, revalidate: 300 });
+
+export async function getPreview(documentId: string): Promise<WikiDocument> {
+  const doc = await fetchPreview(documentId);
+  if (doc.body.kind !== 'embed') return doc;
+  if (await canEmbedUrl(doc.body.embedUrl)) return doc;
+  return { ...doc, body: { kind: 'link', url: doc.body.url, previewUnavailable: true } };
+}
 
 // Components have no standalone endpoint. Build the search index lazily in
 // bounded cache entries. Only matching page IDs are populated for display.
@@ -173,4 +227,4 @@ export const browse = sharedCache(async (page: number, folder: string | null) =>
   const result = await getPage(page, folder);
   if (page > Math.max(1, result.totalPages)) throw new Error('Invalid wiki page');
   return result;
-}, ['wiki-browse-v2'], cache);
+}, ['wiki-browse-v3'], cache);

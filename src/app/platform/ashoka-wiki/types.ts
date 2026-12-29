@@ -20,12 +20,16 @@ export interface WikiSummary {
 }
 
 export interface WikiDocument extends WikiSummary {
-  /** Strapi holds exactly one of `link` or `content`, never both or neither. */
+  /** Strapi holds at least one of `link` or `content`; both are allowed. */
   body: WikiDocumentBody;
+  /** Companion Markdown shown above a link, PDF, or embed when both are provided. */
+  markdown?: string;
 }
 
 export type WikiDocumentBody =
-  | { kind: 'pdf' | 'link'; url: string }
+  | { kind: 'pdf'; url: string }
+  | { kind: 'link'; url: string; previewUnavailable?: boolean }
+  | { kind: 'embed'; url: string; embedUrl: string }
   /** Strapi classic rich text, which is markdown. */
   | { kind: 'content'; markdown: string };
 

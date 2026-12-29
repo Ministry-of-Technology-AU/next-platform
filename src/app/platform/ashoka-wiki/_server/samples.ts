@@ -45,7 +45,7 @@ const MAJORS: { id: string; name: string }[] = [
 ];
 
 export const PLACEHOLDER_FOLDERS: WikiFolder[] = [
-  { id: 'academic', name: 'Academic', parentId: null, collaborator: 'MACL' },
+  { id: 'academic', name: 'Academic', parentId: null, collaborator: 'MAA' },
   ...MAJORS.map((m) => ({ id: `academic-${m.id}`, name: m.name, parentId: 'academic' })),
   { id: 'student-life', name: 'Student Life', parentId: null, collaborator: 'Jazbaa' },
   { id: 'general', name: 'General', parentId: null },
@@ -60,7 +60,7 @@ const majorDocuments: WikiDocument[] = MAJORS.flatMap((m, majorIndex) =>
     folderId: `academic-${m.id}`,
     tags: [m.name, kind.split(' ')[0]],
     updatedAt: `2026-${String(((majorIndex + kindIndex) % 9) + 1).padStart(2, '0')}-${String(((majorIndex * 3 + kindIndex * 7) % 27) + 1).padStart(2, '0')}`,
-    submittedBy: 'MACL',
+    submittedBy: 'MAA',
     kind: kindIndex === 2 ? 'content' : 'pdf',
     // Every third document is rich text so both kinds show up in the grid.
     body: kindIndex === 2 ? SAMPLE_CONTENT : SAMPLE_PDF,
