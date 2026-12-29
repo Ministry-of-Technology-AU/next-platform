@@ -1,4 +1,6 @@
+import axios from "axios";
 import { strapiGet, strapiPost } from "@/lib/apis/strapi";
+import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function GET(
   request: Request,
@@ -36,6 +38,14 @@ export async function POST(
       return Response.json({ error: "Course ID is required" }, { status: 400 });
     }
 
+    const user = await getAuthenticatedUser();
+    if (!user) {
+      return Response.json(
+        { success: false, error: "Sign in to continue" },
+        { status: 401 }
+      );
+    }
+
     const json = await request.json();
     platform.log("Received review data:", json);
 
@@ -49,23 +59,53 @@ export async function POST(
     }
 
     // Ensure the course ID in the data matches the URL parameter
-    if (parseInt(json.data.course) !== parseInt(id)) {
+    if (parseInt(json.data.course, 10) !== parseInt(id, 10)) {
       return Response.json(
         { success: false, error: "Course ID mismatch" },
         { status: 400 }
       );
     }
 
+    // Strip any client-supplied author; only attach session user when not anonymous.
+    const { author: _ignoredAuthor, ...reviewData } = json.data as Record<string, unknown>;
+    const isAnonymous = json.isAnonymous !== false;
+
+    if (!isAnonymous) {
+      if (user.uid === null) {
+        return Response.json(
+          { success: false, error: "Could not identify your account for a named review" },
+          { status: 400 }
+        );
+      }
+      reviewData.author = user.uid;
+    }
+
     // Forward the request to Strapi
     platform.log("Sending review to Strapi...");
-    const response = await strapiPost("/reviews", json);
+    const response = await strapiPost("/reviews", { data: reviewData });
     platform.log("Strapi response:", response);
 
     return Response.json({ success: true, data: response });
   } catch (error) {
-    console.error("Error submitting review:", error);
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status ?? 500;
+      const strapiError = error.response?.data?.error as
+        | { message?: string; details?: unknown }
+        | undefined;
+      const message = strapiError?.message ?? error.message;
+      platform.error("Strapi rejected review submission:", {
+        status,
+        message,
+        details: strapiError?.details,
+      });
+      return Response.json(
+        { success: false, error: message },
+        { status }
+      );
+    }
 
-    // More detailed error handling
+    platform.error("Error submitting review:", error);
+
     if (error instanceof Error) {
       return Response.json(
         { success: false, error: error.message },

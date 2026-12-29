@@ -3,7 +3,7 @@ import * as Form from "@/components/form";
 import PageTitle from "@/components/page-title";
 import { CirclePlus } from "lucide-react";
 import { useState, useEffect, use } from "react";
-import { majors, batches } from "@/data/data";
+import { MAJORS_CATALOG, batches } from "@/data/data";
 import { FormData } from "../../types";
 
 export default function AddReview({ params }: { params: Promise<{ id: string }> }) {
@@ -34,8 +34,8 @@ export default function AddReview({ params }: { params: Promise<{ id: string }> 
     extracredit: "false",
     taInfluence: "",
     batch: batches[0].name,
-    major: majors[0],
-    grade: "Do Not Wish to Reveal",
+    major: "",
+    grade: "do not wish to reveal",
     isAnonymous: true,
   });
 
@@ -150,6 +150,11 @@ export default function AddReview({ params }: { params: Promise<{ id: string }> 
       return;
     }
 
+    if (!formData.major) {
+      alert("Please select your major.");
+      return;
+    }
+
     if (isSubmitting) {
       return; // Prevent double submission
     }
@@ -174,9 +179,9 @@ export default function AddReview({ params }: { params: Promise<{ id: string }> 
         tf: formData.taInfluence,
         major: formData.major,
         cr: false,
-        course: parseInt(courseDetails.id), // Use the actual course ID
-        author: 1
-      }
+        course: parseInt(courseDetails.id, 10), // Use the actual course ID
+      },
+      isAnonymous: formData.isAnonymous,
     };
 
     platform.log("Submitting review with data:", apiData);
@@ -394,11 +399,11 @@ export default function AddReview({ params }: { params: Promise<{ id: string }> 
           />
           <Form.SingleSelect
             title="Your Major"
-            placeholder="major"
+            placeholder="Select Major"
             isRequired
-            items={majors.map((major) => ({
-              label: major,
-              value: major,
+            items={MAJORS_CATALOG.map((major) => ({
+              label: major.name,
+              value: major.name,
             }))}
             value={formData.major}
             onChange={(value) => handleInputChange("major", value)}
