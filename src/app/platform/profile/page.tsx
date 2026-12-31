@@ -9,9 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { PhoneInput } from "@/components/form";
 import { toast } from "sonner";
-import { Tabs, TabsContent, TabsList, TabsTrigger, TabsContents } from "@/components/ui/shadcn-io/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { UserData, validatePhoneNumber as validatePhone } from "./types";
 import PageTitle from "@/components/page-title";
 import { ConnectedAccounts } from "./_components/connected-accounts";
@@ -21,7 +19,6 @@ export default function ProfilePage() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [hasChanges, setHasChanges] = useState(false);
-  const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -266,62 +263,12 @@ export default function ProfilePage() {
             </Card>
 
             <Card>
-              <Tabs defaultValue="linked" className="w-full">
-                <CardHeader className="pb-3">
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="linked">Connected accounts</TabsTrigger>
-                    <TabsTrigger value="deactivate">Deactivate Account</TabsTrigger>
-                  </TabsList>
-                </CardHeader>
-                <CardContent>
-                  <TabsContents>
-                    <TabsContent value="deactivate" className="space-y-4 mt-0">
-                      <div className="space-y-4">
-                        <div>
-                          <h3 className="font-semibold mb-2">Before you go:</h3>
-                          <p className="text-sm text-muted-foreground">
-                            Take backup of your data. Account deletion is final. There will be no way to restore your account.
-                          </p>
-                        </div>
-
-                        <div className="flex items-start space-x-3">
-                          <Checkbox
-                            id="delete-confirm"
-                            checked={deleteConfirm}
-                            onCheckedChange={(checked) => setDeleteConfirm(checked as boolean)}
-                          />
-                          <Label
-                            htmlFor="delete-confirm"
-                            className="text-sm font-normal leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                          >
-                            Yes, I would like to delete my account!
-                          </Label>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                          <Button
-                            variant="destructive"
-                            disabled={!deleteConfirm}
-                            className="flex-1 bg-primary"
-                          >
-                            Permanently Delete
-                          </Button>
-                          <Button
-                            variant="outline"
-                            className="flex-1"
-                          >
-                            Keep my account
-                          </Button>
-                        </div>
-                      </div>
-                    </TabsContent>
-
-                    <TabsContent value="linked" className="mt-0">
-                      <ConnectedAccounts />
-                    </TabsContent>
-                  </TabsContents>
-                </CardContent>
-              </Tabs>
+              <CardHeader>
+                <CardTitle>Connected Accounts</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ConnectedAccounts />
+              </CardContent>
             </Card>
           </div>
         </div>

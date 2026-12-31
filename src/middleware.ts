@@ -36,6 +36,17 @@ const ASHOKA_ADMIN_BLOCKED_ROUTES = [
   '/platform/ashokan-around',
 ]
 
+// Platform routes that alumni users are allowed to access.
+// Keep in sync with the `alumni` role visibility in src/components/sidebar/platform.ts.
+const ALUMNI_ALLOWED_ROUTES = [
+  '/platform/ashokan-around',
+  '/platform/pool-subscription',
+  '/platform/pool-cab',
+  '/platform/meetcat',
+  '/platform/games/secret-santa',
+  '/platform/profile',
+]
+
 export default auth(async function middleware(req) {
   const { pathname } = req.nextUrl
 
@@ -158,6 +169,21 @@ export default auth(async function middleware(req) {
       return NextResponse.redirect(new URL('/unauthorized', req.url))
     }
     // Allow access to everything else in /platform (dashboard, profile, allowed tools)
+    return NextResponse.next()
+  }
+
+  // alumni: allow only their permitted platform pages (API routes gate themselves)
+  if (req.auth.user?.role === 'alumni' && !pathname.startsWith('/api/')) {
+    const isDashboard = pathname === '/platform' || pathname === '/platform/'
+    const isAllowed =
+      isDashboard ||
+      ALUMNI_ALLOWED_ROUTES.some(
+        route => pathname === route || pathname.startsWith(`${route}/`)
+      )
+    if (!isAllowed) {
+      platform.log(`🔒 alumni ${req.auth.user.email} denied access to ${pathname}`)
+      return NextResponse.redirect(new URL('/unauthorized', req.url))
+    }
     return NextResponse.next()
   }
 

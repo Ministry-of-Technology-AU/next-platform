@@ -4,7 +4,7 @@ import { strapiGet, strapiPost } from "./lib/apis/strapi"
 import { normalizeEmail } from "./lib/authz/assigners"
 import { batchFromEmail, claimsAreStale, readClaims, resolveClaimsSafe } from "./lib/authz/claims"
 import { fetchStrapiUser } from "./lib/authz/loaders"
-import { DEFAULT_ROLE, accessFor } from "./lib/authz/roles"
+import { ALLOWED_EMAIL_DOMAINS, DEFAULT_ROLE, accessFor } from "./lib/authz/roles"
 import type { StrapiUser } from "./lib/authz/types"
 import { platform } from "./lib/platform-logger"
 
@@ -74,7 +74,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       // This is a UI hint and should NOT be relied on for security — see server-side check in `signIn` below.
       authorization: {
         params: {
-          hd: process.env.ALLOWED_EMAIL_DOMAIN || 'ashoka.edu.in',
+          ...(process.env.ALLOWED_EMAIL_DOMAIN ? { hd: process.env.ALLOWED_EMAIL_DOMAIN } : {}),
           prompt: 'select_account',
         },
       },
@@ -90,8 +90,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({ user }) {
       const email = user.email ? normalizeEmail(user.email) : null
 
-      // Only allow @ashoka.edu.in emails
-      if (!email?.endsWith('@ashoka.edu.in')) {
+      // Only allow Ashoka student/staff and alumni domains
+      if (!email || !ALLOWED_EMAIL_DOMAINS.some((domain) => email.endsWith(domain))) {
         platform.log(`Rejected sign-in attempt from: ${user.email}`);
         return false;
       }

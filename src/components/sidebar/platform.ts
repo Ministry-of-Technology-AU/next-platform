@@ -22,7 +22,7 @@ import {
   MapPinned,
   UserCog,
 } from "lucide-react";
-import { TofuIcon } from "./tofu-icon";
+// import { TofuIcon } from "./tofu-icon";
 import type { SidebarInterface } from "./types";
 
 /**
@@ -45,6 +45,11 @@ const roles = {
   student: {
     label: "Student",
     description: "@ashoka.edu.in address with an underscore suffix (_ug, _ugt, _asp, _yif, _phd, …). Programme is in session.user.batch.",
+  },
+  alumni: {
+    label: "Alumni",
+    description: "@alumni.ashoka.edu.in accounts. Sees only explicitly listed alumni tools.",
+    seesUnrestricted: false,
   },
   ysp: {
     label: "YSP Participant",
@@ -82,6 +87,9 @@ const roles = {
   },
 } as const;
 
+const ALL_PLATFORM_ROLES = Object.keys(roles);
+const NON_ADMIN_PLATFORM_ROLES = ALL_PLATFORM_ROLES.filter((r) => r !== "ashoka_admin");
+
 export const platformSidebar: SidebarInterface = {
   id: "platform",
   basePath: "/platform",
@@ -92,7 +100,7 @@ export const platformSidebar: SidebarInterface = {
       id: "home",
       title: "Home",
       items: [
-        { title: "Dashboard", icon: Home, href: "/" },
+        { title: "Dashboard", icon: Home, href: "/", roles: ALL_PLATFORM_ROLES },
         {
           title: "Organisations",
           icon: Library,
@@ -108,8 +116,8 @@ export const platformSidebar: SidebarInterface = {
           hideFor: ["ashoka_admin"],
         },
         { title: "Games and Puzzles", icon: Puzzle, href: "/games", isComingSoon: true },
-        { title: "Secret Santa", icon: Gift, href: "/games/secret-santa", isNew: true },
-        { title: "Tofu", icon: TofuIcon, href: "/tofu", isComingSoon: true },
+        { title: "Secret Santa", icon: Gift, href: "/games/secret-santa", isNew: true, roles: ALL_PLATFORM_ROLES },
+        // { title: "Tofu", icon: TofuIcon, href: "/tofu", isComingSoon: true },
       ],
     },
     {
@@ -139,26 +147,27 @@ export const platformSidebar: SidebarInterface = {
           href: "/organisations-catalog",
         },
         { title: "Inductions", icon: FileUser, href: "/inductions" },
-        { title: "MeetCat", icon: CalendarSearch, href: "/meetcat" },
+        { title: "MeetCat", icon: CalendarSearch, href: "/meetcat", roles: ALL_PLATFORM_ROLES, isComingSoon: true },
       ],
     },
     {
       id: "campus-life",
       title: "Campus Life",
       items: [
-        {
-          title: "Wifi Tickets",
-          icon: WifiPen,
-          href: "/wifi-tickets",
-          hideFor: ["ashoka_admin"],
-          isComingSoon: true,
-        },
-        { title: "Pool a Cab", icon: Car, href: "/pool-cab" },
+        // {
+        //   title: "Wifi Tickets",
+        //   icon: WifiPen,
+        //   href: "/wifi-tickets",
+        //   hideFor: ["ashoka_admin"],
+        //   isComingSoon: true,
+        // },
+        { title: "Pool a Cab", icon: Car, href: "/pool-cab", roles: ALL_PLATFORM_ROLES },
         {
           title: "Pool Subscriptions",
           icon: Users,
           href: "/pool-subscription",
-          isComingSoon: true
+          isComingSoon: true,
+          roles: ALL_PLATFORM_ROLES,
         },
         {
           title: "Borrow Assets",
@@ -178,14 +187,14 @@ export const platformSidebar: SidebarInterface = {
       id: "my-resources",
       title: "My Resources",
       items: [
-        { title: "Right to Information", icon: BadgeInfo, href: "/sg-rti", isNew: true },
+        { title: "Right to Information", icon: BadgeInfo, href: "/sg-rti" },
         {
           title: "Ashokan Around",
           icon: MapPinned,
           href: "/ashokan-around",
-          hideFor: ["ashoka_admin"],
+          roles: NON_ADMIN_PLATFORM_ROLES,
         },
-        { title: "My Profile", icon: UserCog, href: "/profile" },
+        { title: "My Profile", icon: UserCog, href: "/profile", roles: ALL_PLATFORM_ROLES },
       ],
     },
   ],

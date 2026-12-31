@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import { auth } from '../auth'
 import { NextResponse } from 'next/server'
-import { STUDENT_EMAIL, YSP_EMAIL, type PlatformRole } from './authz/roles'
+import { ALUMNI_EMAIL, STUDENT_EMAIL, YSP_EMAIL, type PlatformRole } from './authz/roles'
 import type { OrgMembership, OrgTier, Sport } from './authz/types'
 
 export interface AuthenticatedUser {
@@ -121,10 +121,10 @@ export function isOrganizationMember(user: AuthenticatedUser): boolean {
 
 /**
  * Check if user is student (role is student, or the email follows the
- * `name_<programme>@` convention). YSP participants are not students.
+ * `name_<programme>@` convention). Alumni and YSP participants are not students.
  */
 export function isStudent(user: AuthenticatedUser): boolean {
   if (user.role === 'student') return true;
   const email = (user.email || '').toLowerCase();
-  return STUDENT_EMAIL.test(email) && !YSP_EMAIL.test(email);
+  return STUDENT_EMAIL.test(email) && !ALUMNI_EMAIL.test(email) && !YSP_EMAIL.test(email);
 }

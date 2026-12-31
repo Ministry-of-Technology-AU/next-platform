@@ -7,8 +7,6 @@ import { AppSidebar } from "@/components/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TourProvider } from "@/components/guided-tour";
 import { Suspense } from "react";
-import { NewToolAlert } from "@/components/new-tool-alert";
-import { WhatsNewModal } from "@/components/whats-new-modal";
 import { RecentPageTracker } from "@/components/landing-page/recent-page-tracker";
 import { auth } from "@/auth";
 
@@ -45,11 +43,6 @@ export default async function RootLayout({
                 <TourProvider
                     autoStart={false}
                 >
-                    <NewToolAlert
-                        href="/organisations/ads"
-                        title="Create Advertisements"
-                        hideUntilWhatsNewDismissed
-                    />
                     <SidebarProvider defaultOpen={false}>
                         <RecentPageTracker />
                         <div className="flex min-h-screen w-full overflow-x-hidden">

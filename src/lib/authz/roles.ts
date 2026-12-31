@@ -46,6 +46,12 @@ const GOVERNANCE_ACCOUNTS = [
  */
 export const STUDENT_EMAIL = /^[^@]*_[^@]+@/
 
+/** Domains allowed to sign in via Google OAuth. */
+export const ALLOWED_EMAIL_DOMAINS = ['@ashoka.edu.in', '@alumni.ashoka.edu.in'] as const
+
+/** Alumni addresses carry the `@alumni.ashoka.edu.in` domain. Checked before `student`. */
+export const ALUMNI_EMAIL = /@alumni\.ashoka\.edu\.in$/
+
 /** YSP participants carry the same convention but get their own role. Checked before `student`. */
 export const YSP_EMAIL = /_ysp[^@]*@/
 
@@ -98,6 +104,13 @@ export const ROLES = [
     description: 'Runs at least one league. Which ones is in `session.user.sports`.',
     access: ['platform'],
     assign: bySportPoc(),
+  }),
+  defineRole({
+    id: 'alumni',
+    label: 'Alumni',
+    description: 'Address ends with @alumni.ashoka.edu.in. Limited platform access.',
+    access: ['platform'],
+    assign: byEmailPattern(ALUMNI_EMAIL),
   }),
   defineRole({
     id: 'ysp',

@@ -20,7 +20,8 @@ const FEATURES = [
     href: "/organisations/inductions",
     iconClass: "text-primary dark:text-primary-bright",
     gradientFrom: "from-primary/8 dark:from-primary/15",
-    badge: "New",
+    badge: null,
+    disabled: false,
   },
   {
     title: "Advertisements",
@@ -31,6 +32,7 @@ const FEATURES = [
     iconClass: "text-amber-600 dark:text-amber-400",
     gradientFrom: "from-amber-500/8 dark:from-amber-500/15",
     badge: null,
+    disabled: false,
   },
   {
     title: "Organisation Profile",
@@ -41,6 +43,7 @@ const FEATURES = [
     iconClass: "text-emerald-700 dark:text-emerald-400",
     gradientFrom: "from-emerald-500/8 dark:from-emerald-500/15",
     badge: null,
+    disabled: false,
   },
   {
     title: "MeetCat",
@@ -50,7 +53,8 @@ const FEATURES = [
     href: "/platform/meetcat",
     iconClass: "text-blue dark:text-blue-light",
     gradientFrom: "from-blue-500/8 dark:from-blue-500/15",
-    badge: null,
+    badge: "Soon",
+    disabled: true,
   },
 ];
 
@@ -91,43 +95,65 @@ export default function OrganisationsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {FEATURES.map((feature) => {
           const Icon = feature.icon;
-          return (
-            <Link key={feature.title} href={feature.href} className="group block h-full">
-              <Card
-                className={`
-                  h-full border border-border/80 transition-all duration-300
-                  hover:shadow-xl hover:-translate-y-1 hover:border-border
-                  bg-gradient-to-br ${feature.gradientFrom} to-transparent
-                `}
-              >
-                <CardContent className="p-6 flex flex-col gap-4">
-                  {/* Top row: icon + title + badge + arrow */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="p-2.5 rounded-xl bg-background/80 dark:bg-background/40 border border-border/60 shadow-sm shrink-0">
-                        <Icon className={`h-5 w-5 ${feature.iconClass}`} />
-                      </div>
-                      <span className="font-bold text-base text-foreground group-hover:text-primary dark:group-hover:text-primary-bright transition-colors truncate">
-                        {feature.title}
-                      </span>
-                      {feature.badge && (
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/15 text-primary dark:text-primary-bright shrink-0">
-                          {feature.badge}
-                        </span>
-                      )}
+          const card = (
+            <Card
+              className={`
+                h-full border border-border/80 transition-all duration-300
+                bg-gradient-to-br ${feature.gradientFrom} to-transparent
+                ${feature.disabled
+                  ? "opacity-60 cursor-not-allowed"
+                  : "hover:shadow-xl hover:-translate-y-1 hover:border-border"}
+              `}
+            >
+              <CardContent className="p-6 flex flex-col gap-4">
+                {/* Top row: icon + title + badge + arrow */}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2.5 rounded-xl bg-background/80 dark:bg-background/40 border border-border/60 shadow-sm shrink-0">
+                      <Icon className={`h-5 w-5 ${feature.iconClass}`} />
                     </div>
+                    <span
+                      className={`font-bold text-base text-foreground truncate ${
+                        feature.disabled
+                          ? ""
+                          : "group-hover:text-primary dark:group-hover:text-primary-bright transition-colors"
+                      }`}
+                    >
+                      {feature.title}
+                    </span>
+                    {feature.badge && (
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">
+                        {feature.badge}
+                      </span>
+                    )}
+                  </div>
+                  {!feature.disabled && (
                     <ArrowRight
                       className="h-4 w-4 text-muted-foreground group-hover:text-primary dark:group-hover:text-primary-bright
                         transition-all duration-200 group-hover:translate-x-1 shrink-0"
                     />
-                  </div>
+                  )}
+                </div>
 
-                  {/* Description */}
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {feature.description}
-                  </p>
-                </CardContent>
-              </Card>
+                {/* Description */}
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {feature.description}
+                </p>
+              </CardContent>
+            </Card>
+          );
+
+          if (feature.disabled) {
+            return (
+              <div key={feature.title} aria-disabled="true" className="block h-full">
+                {card}
+              </div>
+            );
+          }
+
+          return (
+            <Link key={feature.title} href={feature.href} className="group block h-full">
+              {card}
             </Link>
           );
         })}

@@ -80,7 +80,7 @@ export default function LoginPage() {
         </div>
         
         <div className="text-center text-sm text-gray-500">
-          <p>Only Ashoka University (@ashoka.edu.in) accounts are allowed</p>
+          <p>Only Ashoka University (@ashoka.edu.in, @alumni.ashoka.edu.in) accounts are allowed</p>
         </div>
       </div>
     </div>

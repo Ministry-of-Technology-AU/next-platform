@@ -11,6 +11,9 @@ import {
   WifiPen,
   Car,
   CalendarDays,
+  CalendarSearch,
+  Gift,
+  MapPinned,
   Trophy,
   Award,
 } from 'lucide-react';
@@ -50,7 +53,7 @@ const ALL_POPULAR_TOOLS = [
     icon: Car,
     href: "/platform/pool-cab",
     color: "text-blue",
-    roles: ['student', 'beta_tester', 'organization', 'rep', 'hor_member', 'user'], // not ashoka_admin
+    roles: ['student', 'beta_tester', 'organization', 'rep', 'hor_member', 'user', 'alumni'], // not ashoka_admin
   },
   {
     id: 5,
@@ -70,10 +73,38 @@ const ALL_POPULAR_TOOLS = [
     color: "text-yellow-500",
     roles: null,
   },
+  {
+    id: 7,
+    title: "Ashokan Around",
+    description: "Discover Ashokans and places nearby",
+    icon: MapPinned,
+    href: "/platform/ashokan-around",
+    color: "text-emerald-500",
+    roles: ['alumni'],
+  },
+  {
+    id: 8,
+    title: "MeetCat",
+    description: "Find times that work for everyone",
+    icon: CalendarSearch,
+    href: "/platform/meetcat",
+    color: "text-purple-500",
+    roles: ['alumni'],
+  },
+  {
+    id: 9,
+    title: "Secret Santa",
+    description: "Organise gift exchanges with friends",
+    icon: Gift,
+    href: "/platform/games/secret-santa",
+    color: "text-rose-500",
+    roles: ['alumni'],
+  },
 ];
 
 // Tools shown on the dashboard for ashoka_admin (excludes removed tools like Course Reviews)
 const ASHOKA_ADMIN_TOOL_IDS = [2, 4, 5, 6];
+const ALUMNI_TOOL_IDS = [4, 7, 8, 9];
 
 interface PopularToolsGridProps {
   role?: string;
@@ -81,10 +112,13 @@ interface PopularToolsGridProps {
 
 export default function PopularToolsGrid({ role }: PopularToolsGridProps) {
   const isAshokaAdmin = role === 'ashoka_admin';
+  const isAlumni = role === 'alumni';
 
   const tools = isAshokaAdmin
     ? ALL_POPULAR_TOOLS.filter(t => ASHOKA_ADMIN_TOOL_IDS.includes(t.id))
-    : ALL_POPULAR_TOOLS.filter(t => t.roles === null || (role && t.roles?.includes(role)));
+    : isAlumni
+      ? ALL_POPULAR_TOOLS.filter(t => ALUMNI_TOOL_IDS.includes(t.id))
+      : ALL_POPULAR_TOOLS.filter(t => t.roles === null || (role && t.roles?.includes(role)));
 
   return (
     <div className="mb-8 sm:mb-12">

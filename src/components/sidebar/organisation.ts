@@ -45,6 +45,8 @@ export const organisationSidebar: SidebarInterface = {
           title: "MeetCat",
           icon: CalendarSearch,
           href: "/platform/meetcat",
+          absolute: true,
+          isComingSoon: true,
         },
       ],
     },
