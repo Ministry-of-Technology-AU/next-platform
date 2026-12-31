@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Nunito, Nunito_Sans } from "next/font/google";
 import "../globals.css";
 import Navbar from "@/components/navbar/navbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -11,18 +10,6 @@ import { NewToolAlert } from "@/components/new-tool-alert";
 import { WhatsNewModal } from "@/components/whats-new-modal";
 import { RecentPageTracker } from "@/components/landing-page/recent-page-tracker";
 import { auth } from "@/auth";
-
-const nunito = Nunito({
-  variable: "--font-heading",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
-
-const nunitoSans = Nunito_Sans({
-  variable: "--font-body",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Platform",
@@ -42,7 +29,7 @@ export default async function RootLayout({
   const access = session?.user?.access ?? [];
 
   return (
-    <div className={`${nunito.variable} ${nunitoSans.variable} antialiased`}>
+    <div className="antialiased">
       <TooltipProvider>
         <TourProvider
           autoStart={false}

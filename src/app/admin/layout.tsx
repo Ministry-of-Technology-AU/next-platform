@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Nunito, Nunito_Sans } from "next/font/google";
 import "../globals.css";
 import Navbar from "@/components/navbar/navbar";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -9,18 +8,6 @@ import { TourProvider } from "@/components/guided-tour";
 import { Suspense } from "react";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-
-const nunito = Nunito({
-  variable: "--font-heading",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
-
-const nunitoSans = Nunito_Sans({
-  variable: "--font-body",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Admin Portal | Platform",
@@ -50,7 +37,7 @@ export default async function AdminLayout({
   const access = session?.user?.access ?? [];
 
   return (
-    <div className={`${nunito.variable} ${nunitoSans.variable} antialiased`}>
+    <div className="antialiased">
       <TooltipProvider>
         <TourProvider autoStart={false}>
           <SidebarProvider defaultOpen={false}>

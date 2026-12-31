@@ -1,6 +1,6 @@
 import "@/lib/platform-logger";
 import type { Metadata } from "next";
-import { Nunito, Nunito_Sans } from "next/font/google";
+import { nunito, nunitoSans } from "@/lib/fonts";
 import "./globals.css";
 import { Suspense } from "react";
 import { SessionProvider } from "next-auth/react";
@@ -9,18 +9,6 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { GoogleAnalytics } from '@next/third-parties/google'
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/providers/theme-provider";
-
-const nunito = Nunito({
-  variable: "--font-heading",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
-
-const nunitoSans = Nunito_Sans({
-  variable: "--font-body",
-  weight: ["200", "300", "400", "500", "600", "700", "800", "900"],
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "Platform",
